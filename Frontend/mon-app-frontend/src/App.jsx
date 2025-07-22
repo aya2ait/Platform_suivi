@@ -8,6 +8,14 @@ import UsersPage from './pages/UsersPage';
 import DirecteursPage from './pages/DirecteursPage';
 import MoroccoInteractiveMap from './components/carte/carte';
 import CollaborateurMissions from './components/collaborateurs/CollaborateurMissions'; // Import the new component
+import AnomalieGestion from './components/anomalies/AnomalieGestion';
+import CollaborateurFraisApp from './components/collaborateurs/Collaborateur_frais';
+import CollaborateurManagement from './components/collaborateurs/CollaborateurManagement';
+import TauxIndemniteManager from './components/Indemnites/TauxIndemniteManager';
+import TypeCollaborateurManager from './components/type_collab/TypeCollaborateurManager';
+import AffectationManager from './components/affectation/AffectationManager';
+import AffectationsListe from './components/affectation/AffectationsListe';
+
 
 // Placeholders pour d'autres onglets
 import CollaborateursTab from './components/placeholders/CollaborateursTab'; // Keep if still needed for other purposes, otherwise remove
@@ -80,7 +88,16 @@ const Dashboard = () => {
             { permission: 'collab:mission:read', tab: { id: 'collaborateurs', name: 'Collaborateurs' } }, // This tab will now render CollaborateurMissions
             { permission: 'vehicule:read', tab: { id: 'vehicules', name: 'Véhicules' } },
             { permission: 'rapports:read', tab: { id: 'rapports', name: 'Rapports' } },
-            { permission: 'carte:read', tab: { id: 'carte', name: 'carte' } },
+            { permission: 'carte:read', tab: { id: 'carte', name: 'Carte' } },
+            { permission: 'anomalie:read', tab: { id: 'anomalie', name: 'Anomalies' } },
+            { permission: 'collab:frais:taux:read', tab: { id: 'frais', name: 'frais' } }, 
+            { permission: 'MANAGE_COLLABORATEURS', tab: { id: 'collaborateur gestion', name: 'Gestion Des Collaborateurs ' } }, 
+            { permission: 'taux_indemnite:read' , tab: {id: 'taux_indemnite', name: 'Gestion des indemnites'}},
+            { permission: 'type_collaborateur:read', tab:{id: 'type_collaborateur', name: ' Type collaborateur'}},
+            { permission: 'affectation:read', tab:{id: 'affectation', name: 'Gestion Budgetaires'}},          
+
+
+
 
         ];
 
@@ -187,6 +204,20 @@ const Dashboard = () => {
                 return <RapportsTab />;
             case 'carte':
                 return <MoroccoInteractiveMap />;
+            case 'anomalie':
+                return <AnomalieGestion />;
+            case 'frais':
+                return <CollaborateurFraisApp />;
+
+            case 'collaborateur gestion':
+                return <CollaborateurManagement />;
+
+            case 'taux_indemnite':
+                return <TauxIndemniteManager />;
+            case 'type_collaborateur':
+                return <TypeCollaborateurManager />;
+            case 'affectation':
+                return <AffectationsListe />;
 
             default:
                 return (

@@ -197,20 +197,38 @@ class RolePermissions:
             "directeur:create", "directeur:read", "directeur:update", "directeur:delete",
             "directeurs:read", "directeurs:create", "directeurs:update", "directeurs:delete",
             
+            
            
         ],
         DIRECTEUR: [
             "mission:create", "mission:read", "mission:update", "mission:delete",
             "vehicule:read", 
             "collaborateur:read", "collaborateur:create", "collaborateur:update", "collaborateur:delete",
-            "stats:read", "budget:read","carte:read"
-        ],
+            "MANAGE_COLLABORATEURS",
+            "stats:read", "budget:read","carte:read","anomalie:read", "anomalie:create",
+            "anomalie:update",
+            "anomalie:mark_viewed",
+            "anomalie:resolve","anomalie:ignore","anomalie:delete","anomalie:bulk_update","anomalie:view_stats",
+            "taux_indemnite:read","taux_indemnite:create","taux_indemnite:update","taux_indemnite:delete","type_collaborateur:read",
+            "type_collaborateur:create","type_collaborateur:update","type_collaborateur:delete","type_collaborateur:export", "type_collaborateur:stats",
+            "affectation:read","affectation:update_rates","affectation:validate","affectation:reject"
+    
+    
+    
+    
+
+         ],
         GESTIONNAIRE: [
             "mission:read", "mission:update", 
             "collaborateur:read", "stats:read"
         ],
         COLLABORATEUR: [
-            "collab:mission:read"
+            "collab:mission:read",
+            "collab:frais:taux:read",
+            "collab:frais:create", 
+            "collab:frais:update",
+            "collaborateur_frais_view",
+            "collaborateur_frais_create"
         ]
     }
     

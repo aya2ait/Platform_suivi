@@ -15,6 +15,14 @@ from app.api.endpoints import auth
 from app.api.endpoints import collaborateur_routes
 from app.api.endpoints import anomaly_routes
 from app.api.endpoints import anomaly
+from app.api.endpoints import anomaly_gestion
+from app.api.endpoints import collaborateur_frais
+from app.api.endpoints import collaborateur_gestion
+from app.api.endpoints import taux_indemnite_routes
+from app.api.endpoints import type_collaborateur_router
+from app.api.endpoints import affectations
+from app.api.endpoints import validation
+from app.api.endpoints import affectation_list
 
 # Importez la fonction setup_security_middlewares depuis votre module de sécurité
 from app.core.security_middleware import setup_security_middlewares
@@ -126,6 +134,14 @@ app.include_router(admin_routes.router)
 app.include_router(map_routes.router)
 app.include_router(collaborateur_routes.router)
 app.include_router(anomaly.router)
+app.include_router(anomaly_gestion.router)
+app.include_router(collaborateur_frais.router)
+app.include_router(collaborateur_gestion.router)
+app.include_router(taux_indemnite_routes.router)
+app.include_router(type_collaborateur_router.router)
+app.include_router(affectations.router)
+app.include_router(validation.router)
+app.include_router(affectation_list.router)
 
 @app.get("/")
 async def root():

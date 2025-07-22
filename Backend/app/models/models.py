@@ -147,7 +147,11 @@ class Affectation(Base):
     mission_rel = relationship("Mission", back_populates="affectations")
     collaborateur_rel = relationship("Collaborateur", back_populates="affectations")
     remboursements = relationship("Remboursement", back_populates="affectation_rel")
-
+    statut_validation = Column(String(20), default="EN_ATTENTE", nullable=False)  # EN_ATTENTE, VALIDEE, REJETEE
+    date_validation = Column(DateTime, nullable=True)
+    montant_valide = Column(Numeric(15, 2), nullable=True)  # Montant validé par le directeur
+    commentaire_validation = Column(Text, nullable=True)
+    validee_par_directeur_id = Column(Integer, ForeignKey("Directeur.id"), nullable=True)
 class Trajet(Base):
     __tablename__ = "Trajet"
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
@@ -173,7 +177,18 @@ class Anomalie(Base):
     type = Column(String(100), nullable=False)
     description = Column(Text)
     dateDetection = Column(DateTime, default=func.now(), nullable=False)
+    # Nouveaux champs pour la gestion avancée
+    statut = Column(String(20), default="NOUVELLE", nullable=False)  # NOUVELLE, VUE, EN_COURS, RESOLUE, IGNOREE
+    priorite = Column(String(20), default="MOYENNE", nullable=False)  # BASSE, MOYENNE, HAUTE, CRITIQUE
+    commentaire_directeur = Column(Text, nullable=True)
+    
+    # Dates de suivi
+    date_vue = Column(DateTime, nullable=True)
+    date_resolution = Column(DateTime, nullable=True)
+    
+    # Métadonnées
     created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
 
     mission_rel = relationship("Mission", back_populates="anomalies")
 

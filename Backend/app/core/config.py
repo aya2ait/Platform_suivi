@@ -2,7 +2,7 @@ import os
 
 # Configuration
 DATABASE_URL = os.getenv("DATABASE_URL", "mysql+pymysql://root:@localhost/ONEE_SuiviDeplacements")
-IOT_HUB_CONNECTION_STRING = "HostName=myapp.azure-devices.net;DeviceId=mydvice;SharedAccessKey=cNgslTZVdJ4hdClC2FqSbWVJKCtgGSih6YryGG8tzR8="
+IOT_HUB_CONNECTION_STRING = "HostName=myapp.azure-devices.net;DeviceId=device1;SharedAccessKey=DT6i2giHC37sYGaNFH8QP3eiduFIFufCwm28+M+7Aiw="
 
 # Geographic bounds for Morocco
 MOROCCO_BOUNDS = {
