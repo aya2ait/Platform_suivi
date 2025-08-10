@@ -1,17 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col, Table, Alert, Spinner, Badge } from 'react-bootstrap';
 import { useAuth } from '../../contexts/AuthContext';
 import ApiService from '../../api/apiService';
 
 const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
-    const { authReady } = useAuth(); // Utilisation du contexte d'authentification
+    const { authReady } = useAuth();
     const [collaborators, setCollaborators] = useState([]);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
+    const [showForm, setShowForm] = useState(false);
     
-    // État pour le formulaire d'ajout/modification
     const [newCollaborator, setNewCollaborator] = useState({
         matricule: '',
         action: 'add',
@@ -20,9 +19,8 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
         accouchement: 0
     });
 
-    // Charger les collaborateurs de la mission
     const loadCollaborators = async () => {
-        if (!missionId || !authReady) return; // Attendre que l'auth soit prête
+        if (!missionId || !authReady) return;
         
         setLoading(true);
         setError('');
@@ -31,10 +29,8 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
             const data = await ApiService.getMissionCollaborators(missionId);
             console.log("Données des collaborateurs reçues:", data);
             
-            // Mapper les données du backend vers le format attendu par le frontend
             const mappedData = data.map((collab) => ({
                 ...collab,
-                // Mapper les propriétés du backend vers celles attendues par le frontend
                 collaborateur_matricule: collab.collaborateur_matricule || `ID-${collab.collaborateur_id}`,
                 collaborateur_nom: collab.collaborateur_nom || 'Nom non disponible',
                 montant_calcule: collab.montantCalcule || 0
@@ -49,11 +45,9 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
         }
     };
 
-    // Charger les collaborateurs quand le composant se monte ou que missionId change
     useEffect(() => {
         if (show && missionId && authReady) {
             loadCollaborators();
-            // Reset form when modal opens or missionId changes
             setNewCollaborator({
                 matricule: '',
                 action: 'add',
@@ -61,10 +55,10 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
                 dinner: 0,
                 accouchement: 0
             });
+            setShowForm(false);
         }
-    }, [show, missionId, authReady]); // Ajout de authReady dans les dépendances
+    }, [show, missionId, authReady]);
 
-    // Gérer les changements dans le formulaire
     const handleInputChange = (e) => {
         const { name, value, type } = e.target;
         setNewCollaborator(prev => ({
@@ -73,7 +67,6 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
         }));
     };
 
-    // Ajouter/Modifier un collaborateur
     const handleAddOrUpdateCollaborator = async (e) => {
         e.preventDefault();
         
@@ -87,13 +80,11 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
         setSuccess('');
 
         try {
-            // Construire le payload en fonction de l'action
             let collaboratorData = {
                 matricule: newCollaborator.matricule,
                 action: newCollaborator.action
             };
 
-            // Ajouter les champs numériques seulement pour 'add' et 'update'
             if (newCollaborator.action === 'add' || newCollaborator.action === 'update') {
                 collaboratorData = {
                     ...collaboratorData,
@@ -117,7 +108,6 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
                 setSuccess(`Collaborateur ${newCollaborator.matricule} mis à jour avec succès.`);
             }
 
-            // Réinitialiser le formulaire
             setNewCollaborator({
                 matricule: '',
                 action: 'add',
@@ -126,10 +116,9 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
                 accouchement: 0
             });
 
-            // Recharger la liste
+            setShowForm(false);
             await loadCollaborators();
             
-            // Notifier le parent si nécessaire
             if (onUpdate) {
                 onUpdate();
             }
@@ -142,7 +131,6 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
         }
     };
 
-    // Supprimer un collaborateur
     const handleRemoveCollaborator = async (matricule) => {
         if (!window.confirm(`Êtes-vous sûr de vouloir retirer le collaborateur ${matricule} de cette mission ?`)) {
             return;
@@ -166,10 +154,8 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
 
             setSuccess(`Collaborateur ${matricule} retiré avec succès.`);
             
-            // Recharger la liste
             await loadCollaborators();
             
-            // Notifier le parent si nécessaire
             if (onUpdate) {
                 onUpdate();
             }
@@ -182,7 +168,6 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
         }
     };
 
-    // Modifier un collaborateur existant (remplir le formulaire)
     const handleEditCollaborator = (collaborator) => {
         setNewCollaborator({
             matricule: collaborator.collaborateur_matricule || '', 
@@ -191,216 +176,333 @@ const CollaboratorManagement = ({ missionId, show, onHide, onUpdate }) => {
             dinner: collaborator.dinner || 0,
             accouchement: collaborator.accouchement || 0
         });
+        setShowForm(true);
     };
 
+    if (!show) return null;
+
     return (
-        <Modal show={show} onHide={onHide} size="lg" centered>
-            <Modal.Header closeButton>
-                <Modal.Title>Gestion des Collaborateurs - Mission #{missionId}</Modal.Title>
-            </Modal.Header>
-            
-            <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-                {error && (
-                    <Alert variant="danger" dismissible onClose={() => setError('')}>
-                        {error}
-                    </Alert>
-                )}
-                
-                {success && (
-                    <Alert variant="success" dismissible onClose={() => setSuccess('')}>
-                        {success}
-                    </Alert>
-                )}
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl w-full max-w-6xl max-h-[90vh] overflow-hidden">
+                {/* Header */}
+                <div className="bg-dark-azure-900 text-white p-6 flex items-center justify-between">
+                    <h2 className="text-xl font-semibold">Gestion des Collaborateurs - Mission #{missionId}</h2>
+                    <button 
+                        onClick={onHide}
+                        className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                    >
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
 
-                {/* Formulaire d'ajout/modification */}
-                <div className="border rounded p-3 mb-4 bg-light">
-                    <h6 className="fw-bold mb-3">
-                        {newCollaborator.action === 'add' ? 'Ajouter un collaborateur' : 'Modifier le collaborateur'}
-                    </h6>
-                    
-                    <Form onSubmit={handleAddOrUpdateCollaborator}>
-                        <Row className="g-3">
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label>Matricule *</Form.Label>
-                                    <Form.Control
-                                        type="text"
-                                        name="matricule"
-                                        value={newCollaborator.matricule}
-                                        onChange={handleInputChange}
-                                        placeholder="Ex: EMP001"
-                                        required
-                                        disabled={newCollaborator.action === 'update'}
-                                    />
-                                </Form.Group>
-                            </Col>
-                            
-                            <Col md={6}>
-                                <Form.Group>
-                                    <Form.Label>Action</Form.Label>
-                                    <Form.Select
-                                        name="action"
-                                        value={newCollaborator.action}
-                                        onChange={handleInputChange}
-                                    >
-                                        <option value="add">Ajouter</option>
-                                        <option value="update">Modifier</option>
-                                    </Form.Select>
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <Row className="g-3 mt-2">
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label>Déjeuners</Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="dejeuner"
-                                        value={newCollaborator.dejeuner}
-                                        onChange={handleInputChange}
-                                        min="0"
-                                    />
-                                </Form.Group>
-                            </Col>
-                            
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label>Dîners</Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="dinner"
-                                        value={newCollaborator.dinner}
-                                        onChange={handleInputChange}
-                                        min="0"
-                                    />
-                                </Form.Group>
-                            </Col>
-                            
-                            <Col md={4}>
-                                <Form.Group>
-                                    <Form.Label>Hébergements</Form.Label>
-                                    <Form.Control
-                                        type="number"
-                                        name="accouchement"
-                                        value={newCollaborator.accouchement}
-                                        onChange={handleInputChange}
-                                        min="0"
-                                    />
-                                </Form.Group>
-                            </Col>
-                        </Row>
-
-                        <div className="d-flex gap-2 mt-3">
-                            <Button 
-                                type="submit" 
-                                variant={newCollaborator.action === 'add' ? 'primary' : 'warning'}
-                                disabled={submitting}
+                <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
+                    {/* Messages d'erreur et de succès */}
+                    {error && (
+                        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-start gap-3">
+                            <svg className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <div>
+                                <p className="font-medium">Erreur</p>
+                                <p className="text-sm">{error}</p>
+                            </div>
+                            <button 
+                                onClick={() => setError('')}
+                                className="ml-auto text-red-400 hover:text-red-600"
                             >
-                                {submitting ? (
-                                    <Spinner as="span" animation="border" size="sm" className="me-2" />
-                                ) : null}
-                                {newCollaborator.action === 'add' ? 'Ajouter' : 'Modifier'}
-                            </Button>
-                            
-                            {newCollaborator.action === 'update' && (
-                                <Button 
-                                    type="button" 
-                                    variant="secondary"
-                                    onClick={() => setNewCollaborator({
-                                        matricule: '',
-                                        action: 'add',
-                                        dejeuner: 0,
-                                        dinner: 0,
-                                        accouchement: 0
-                                    })}
-                                >
-                                    Annuler
-                                </Button>
-                            )}
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
                         </div>
-                    </Form>
+                    )}
+
+                    {success && (
+                        <div className="mb-6 p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg flex items-start gap-3">
+                            <svg className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            <div>
+                                <p className="font-medium">Succès</p>
+                                <p className="text-sm">{success}</p>
+                            </div>
+                            <button 
+                                onClick={() => setSuccess('')}
+                                className="ml-auto text-green-400 hover:text-green-600"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Section Formulaire */}
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 mb-6">
+                        <div className="p-6 border-b border-slate-200">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-lg font-semibold text-slate-800">
+                                    {showForm ? (newCollaborator.action === 'add' ? 'Ajouter un Collaborateur' : 'Modifier le Collaborateur') : 'Actions'}
+                                </h3>
+                                <button
+                                    onClick={() => {
+                                        setShowForm(!showForm);
+                                        if (!showForm) {
+                                            setNewCollaborator({
+                                                matricule: '',
+                                                action: 'add',
+                                                dejeuner: 0,
+                                                dinner: 0,
+                                                accouchement: 0
+                                            });
+                                        }
+                                    }}
+                                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+                                >
+                                    {showForm ? (
+                                        <>
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                            Annuler
+                                        </>
+                                    ) : (
+                                        <>
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                            </svg>
+                                            Ajouter
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+
+                        {showForm && (
+                            <div className="p-6 bg-slate-50">
+                                <form onSubmit={handleAddOrUpdateCollaborator} className="space-y-6">
+                                    {/* Première ligne - Matricule et Action */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label htmlFor="matricule" className="block text-sm font-medium mb-2 text-slate-700">
+                                                Matricule *
+                                            </label>
+                                            <input
+                                                type="text"
+                                                name="matricule"
+                                                id="matricule"
+                                                value={newCollaborator.matricule}
+                                                onChange={handleInputChange}
+                                                placeholder="Ex: EMP001"
+                                                required
+                                                disabled={newCollaborator.action === 'update'}
+                                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors disabled:bg-slate-100"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="action" className="block text-sm font-medium mb-2 text-slate-700">
+                                                Action
+                                            </label>
+                                            <select
+                                                name="action"
+                                                id="action"
+                                                value={newCollaborator.action}
+                                                onChange={handleInputChange}
+                                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                            >
+                                                <option value="add">Ajouter</option>
+                                                <option value="update">Modifier</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    {/* Deuxième ligne - Champs numériques */}
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <div>
+                                            <label htmlFor="dejeuner" className="block text-sm font-medium mb-2 text-slate-700">
+                                                Déjeuners
+                                            </label>
+                                            <input
+                                                type="number"
+                                                name="dejeuner"
+                                                id="dejeuner"
+                                                value={newCollaborator.dejeuner}
+                                                onChange={handleInputChange}
+                                                min="0"
+                                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="dinner" className="block text-sm font-medium mb-2 text-slate-700">
+                                                Dîners
+                                            </label>
+                                            <input
+                                                type="number"
+                                                name="dinner"
+                                                id="dinner"
+                                                value={newCollaborator.dinner}
+                                                onChange={handleInputChange}
+                                                min="0"
+                                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label htmlFor="accouchement" className="block text-sm font-medium mb-2 text-slate-700">
+                                                Hébergements
+                                            </label>
+                                            <input
+                                                type="number"
+                                                name="accouchement"
+                                                id="accouchement"
+                                                value={newCollaborator.accouchement}
+                                                onChange={handleInputChange}
+                                                min="0"
+                                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Boutons */}
+                                    <div className="flex gap-3 pt-4">
+                                        <button
+                                            type="submit"
+                                            disabled={submitting}
+                                            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+                                        >
+                                            {submitting ? (
+                                                <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                                            ) : (
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                                                </svg>
+                                            )}
+                                            {newCollaborator.action === 'add' ? 'Ajouter' : 'Modifier'}
+                                        </button>
+                                        
+                                        {newCollaborator.action === 'update' && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setNewCollaborator({
+                                                        matricule: '',
+                                                        action: 'add',
+                                                        dejeuner: 0,
+                                                        dinner: 0,
+                                                        accouchement: 0
+                                                    });
+                                                }}
+                                                className="px-6 py-2.5 bg-slate-600 hover:bg-slate-700 text-white font-medium rounded-lg transition-colors"
+                                            >
+                                                Réinitialiser
+                                            </button>
+                                        )}
+                                    </div>
+                                </form>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Section Liste des collaborateurs */}
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200">
+                        <div className="p-6 border-b border-slate-200">
+                            <h3 className="text-lg font-semibold text-slate-800">Collaborateurs Affectés</h3>
+                        </div>
+
+                        {loading ? (
+                            <div className="flex items-center justify-center py-16">
+                                <div className="flex flex-col items-center">
+                                    <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-blue-600 mb-4"></div>
+                                    <p className="text-lg font-medium text-slate-700">Chargement...</p>
+                                </div>
+                            </div>
+                        ) : collaborators.length === 0 ? (
+                            <div className="text-center py-16">
+                                <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
+                                    <svg className="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
+                                    </svg>
+                                </div>
+                                <p className="text-slate-500">Aucun collaborateur n'est actuellement affecté à cette mission.</p>
+                            </div>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full divide-y divide-slate-200">
+                                    <thead className="bg-dark-azure-900 text-white">
+                                        <tr>
+                                            <th className="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider">Matricule</th>
+                                            <th className="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider">Nom</th>
+                                            <th className="px-6 py-3 text-center text-xs font-bold uppercase tracking-wider">Déjeuners</th>
+                                            <th className="px-6 py-3 text-center text-xs font-bold uppercase tracking-wider">Dîners</th>
+                                            <th className="px-6 py-3 text-center text-xs font-bold uppercase tracking-wider">Hébergements</th>
+                                            <th className="px-6 py-3 text-right text-xs font-bold uppercase tracking-wider">Montant</th>
+                                            <th className="px-6 py-3 text-center text-xs font-bold uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="bg-white divide-y divide-slate-200">
+                                        {collaborators.map((collab) => (
+                                            <tr key={collab.id} className="hover:bg-slate-50 transition-colors">
+                                                <td className="px-6 py-4">
+                                                    <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-slate-100 text-slate-800">
+                                                        {collab.collaborateur_matricule || 'N/A'}
+                                                    </span>
+                                                </td>
+                                                <td className="px-6 py-4 text-sm font-medium text-slate-900">
+                                                    {collab.collaborateur_nom || 'N/A'}
+                                                </td>
+                                                <td className="px-6 py-4 text-center text-sm text-slate-500">
+                                                    {collab.dejeuner || 0}
+                                                </td>
+                                                <td className="px-6 py-4 text-center text-sm text-slate-500">
+                                                    {collab.dinner || 0}
+                                                </td>
+                                                <td className="px-6 py-4 text-center text-sm text-slate-500">
+                                                    {collab.accouchement || 0}
+                                                </td>
+                                                <td className="px-6 py-4 text-right text-sm font-medium text-slate-900">
+                                                    {collab.montant_calcule ? 
+                                                        `${collab.montant_calcule.toFixed(2)} €` : 
+                                                        '0.00 €'
+                                                    }
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <div className="flex items-center justify-center gap-2">
+                                                      
+                                                        <button
+                                                            onClick={() => handleRemoveCollaborator(collab.collaborateur_matricule)}
+                                                            disabled={submitting}
+                                                            className="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                                                            title="Retirer"
+                                                        >
+                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                            </svg>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
-                {/* Liste des collaborateurs */}
-                <div>
-                    <h6 className="fw-bold mb-3">Collaborateurs affectés</h6>
-                    
-                    {loading ? (
-                        <div className="text-center py-4">
-                            <Spinner animation="border" role="status">
-                                <span className="visually-hidden">Chargement...</span>
-                            </Spinner>
-                        </div>
-                    ) : collaborators.length === 0 ? (
-                        <Alert variant="info">
-                            Aucun collaborateur n'est actuellement affecté à cette mission.
-                        </Alert>
-                    ) : (
-                        <Table striped bordered hover responsive>
-                            <thead className="table-dark">
-                                <tr>
-                                    <th>Matricule</th>
-                                    <th>Nom</th>
-                                    <th>Déjeuners</th>
-                                    <th>Dîners</th>
-                                    <th>Hébergements</th>
-                                    <th>Montant</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {collaborators.map((collab) => (
-                                    <tr key={collab.id}>
-                                        <td>
-                                            <Badge bg="secondary">
-                                                {collab.collaborateur_matricule || 'N/A'}
-                                            </Badge>
-                                        </td>
-                                        <td>{collab.collaborateur_nom || 'N/A'}</td>
-                                        <td className="text-center">{collab.dejeuner || 0}</td>
-                                        <td className="text-center">{collab.dinner || 0}</td>
-                                        <td className="text-center">{collab.accouchement || 0}</td>
-                                        <td className="text-end">
-                                            {collab.montant_calcule ? 
-                                                `${collab.montant_calcule.toFixed(2)} €` : 
-                                                '0.00 €'
-                                            }
-                                        </td>
-                                        <td>
-                                            <div className="d-flex gap-1">
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline-warning"
-                                                    onClick={() => handleEditCollaborator(collab)}
-                                                    disabled={submitting}
-                                                >
-                                                    Modifier
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline-danger"
-                                                    onClick={() => handleRemoveCollaborator(collab.collaborateur_matricule)}
-                                                    disabled={submitting}
-                                                >
-                                                    Retirer
-                                                </Button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </Table>
-                    )}
+                {/* Footer */}
+                <div className="p-6 border-t border-slate-200 bg-slate-50">
+                    <div className="flex justify-end">
+                        <button
+                            onClick={onHide}
+                            className="px-6 py-2.5 bg-slate-600 hover:bg-slate-700 text-white font-medium rounded-lg transition-colors"
+                        >
+                            Fermer
+                        </button>
+                    </div>
                 </div>
-            </Modal.Body>
-            
-            <Modal.Footer>
-                <Button variant="secondary" onClick={onHide}>
-                    Fermer
-                </Button>
-            </Modal.Footer>
-        </Modal>
+            </div>
+        </div>
     );
 };
 

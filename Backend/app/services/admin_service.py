@@ -3,13 +3,15 @@ from typing import List, Optional, Tuple
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func, and_, or_
 from fastapi import HTTPException, status
-from app.models.models import Direction, Utilisateur, Directeur, Mission, Collaborateur
+from app.models.models import Direction, Utilisateur, Directeur, Mission, Collaborateur,BudgetMensuel
 from app.schemas.admin_schemas import (
     DirectionCreate, DirectionUpdate, DirectionFilter,
     UtilisateurCreate, UtilisateurUpdate, UtilisateurFilter,
     DirecteurCreate, DirecteurUpdate, DirecteurFilter, DirecteurCreateWithUser
 )
 from app.core.security import PasswordManager
+from decimal import Decimal
+
 
 # math est importé mais non utilisé. On peut le retirer.
 # import math
@@ -24,19 +26,15 @@ class AdminService:
     @staticmethod
     def create_direction(db: Session, direction_data: DirectionCreate) -> Direction:
         """Créer une nouvelle direction"""
-        # Vérifier si le nom existe déjà pour la même période
+        # Vérifier si le nom existe déjà
         existing = db.query(Direction).filter(
-            and_(
-                Direction.nom == direction_data.nom,
-                Direction.mois == direction_data.mois,
-                Direction.annee == direction_data.annee
-            )
+            Direction.nom == direction_data.nom
         ).first()
 
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Une direction avec le nom '{direction_data.nom}' existe déjà pour le mois {direction_data.mois} de l'année {direction_data.annee}"
+                detail=f"Une direction avec le nom '{direction_data.nom}' existe déjà"
             )
 
         direction = Direction(**direction_data.model_dump())
@@ -63,19 +61,8 @@ class AdminService:
         if filters:
             if filters.nom:
                 query = query.filter(Direction.nom.ilike(f"%{filters.nom}%"))
-            if filters.annee:
-                query = query.filter(Direction.annee == filters.annee)
-            # --- FIX: Comparaison pour 'mois'. Le filtre mois est un INT maintenant. ---
-            if filters.mois:
-                # Si Direction.mois est un INT et filters.mois est un INT (comme corrigé dans les schémas),
-                # alors une égalité directe est nécessaire, pas ilike.
-                # Si tu veux chercher par nom de mois, il faut une logique de conversion ici
-                # ou dans le schéma DirectionFilter lui-même.
-                # En assumant que DirectionFilter.mois est un int (1-12) après les corrections précédentes:
-                query = query.filter(Direction.mois == filters.mois)
 
         total = query.count()
-        # --- FIX: Ajout de l'ORDER BY pour la pagination MSSQL ---
         query = query.order_by(Direction.id)
         directions = query.offset(skip).limit(limit).all()
 
@@ -91,31 +78,36 @@ class AdminService:
         # Compter les statistiques
         nombre_directeurs = db.query(func.count(Directeur.id)).filter(
             Directeur.direction_id == direction_id
-        ).scalar() or 0 # Add or 0 to ensure non-None value
+        ).scalar() or 0
 
         nombre_collaborateurs = db.query(func.count(Collaborateur.id)).filter(
             Collaborateur.direction_id == direction_id
-        ).scalar() or 0 # Add or 0
+        ).scalar() or 0
 
         nombre_missions = db.query(func.count(Mission.id)).join(
             Directeur, Mission.directeur_id == Directeur.id
-        ).filter(Directeur.direction_id == direction_id).scalar() or 0 # Add or 0
+        ).filter(Directeur.direction_id == direction_id).scalar() or 0
 
-        budget_restant = direction.montantInitial - direction.montantConsomme
+        # Calculer les budgets totaux
+        budget_stats = db.query(
+            func.coalesce(func.sum(BudgetMensuel.montantAlloue), 0).label('total_alloue'),
+            func.coalesce(func.sum(BudgetMensuel.montantConsomme), 0).label('total_consomme')
+        ).filter(BudgetMensuel.direction_id == direction_id).first()
 
-        # Construction explicite du dictionnaire pour éviter les problèmes de sérialisation implicite
+        budget_total_alloue = budget_stats.total_alloue if budget_stats else Decimal("0.00")
+        budget_total_consomme = budget_stats.total_consomme if budget_stats else Decimal("0.00")
+        budget_restant = budget_total_alloue - budget_total_consomme
+
         return {
             "id": direction.id,
             "nom": direction.nom,
-            "montantInitial": direction.montantInitial,
-            "montantConsomme": direction.montantConsomme,
-            "mois": direction.mois, # Ceci doit être un INT, correspondant à la DB
-            "annee": direction.annee,
             "created_at": direction.created_at,
             "updated_at": direction.updated_at,
             "nombre_directeurs": nombre_directeurs,
             "nombre_collaborateurs": nombre_collaborateurs,
             "nombre_missions": nombre_missions,
+            "budget_total_alloue": budget_total_alloue,
+            "budget_total_consomme": budget_total_consomme,
             "budget_restant": budget_restant
         }
 
@@ -132,14 +124,9 @@ class AdminService:
 
         # Vérifier l'unicité du nom si modifié
         if direction_data.nom and direction_data.nom != direction.nom:
-            mois = direction_data.mois if direction_data.mois is not None else direction.mois
-            annee = direction_data.annee if direction_data.annee is not None else direction.annee
-
             existing = db.query(Direction).filter(
                 and_(
                     Direction.nom == direction_data.nom,
-                    Direction.mois == mois,
-                    Direction.annee == annee,
                     Direction.id != direction_id
                 )
             ).first()
@@ -147,7 +134,7 @@ class AdminService:
             if existing:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Une direction avec le nom '{direction_data.nom}' existe déjà pour le mois {mois} de l'année {annee}"
+                    detail=f"Une direction avec le nom '{direction_data.nom}' existe déjà"
                 )
 
         # Mettre à jour les champs
@@ -188,9 +175,44 @@ class AdminService:
                 detail="Impossible de supprimer la direction car elle a des collaborateurs associés"
             )
 
+        # Vérifier s'il y a des budgets mensuels associés
+        budgets_count = db.query(func.count(BudgetMensuel.id)).filter(
+            BudgetMensuel.direction_id == direction_id
+        ).scalar()
+
+        if budgets_count > 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Impossible de supprimer la direction car elle a des budgets mensuels associés"
+            )
+
         db.delete(direction)
         db.commit()
         return True
+
+    @staticmethod
+    def bulk_delete_directions(db: Session, direction_ids: List[int]) -> Tuple[int, List[int], List[str]]:
+        """Suppression en lot des directions"""
+        deleted_count = 0
+        failed_ids = []
+        errors = []
+
+        for direction_id in direction_ids:
+            try:
+                if AdminService.delete_direction(db, direction_id):
+                    deleted_count += 1
+                else:
+                    failed_ids.append(direction_id)
+                    errors.append(f"Direction {direction_id} non trouvée")
+            except HTTPException as e:
+                failed_ids.append(direction_id)
+                errors.append(f"Direction {direction_id}: {e.detail}")
+            except Exception as e:
+                failed_ids.append(direction_id)
+                errors.append(f"Direction {direction_id}: Erreur interne")
+
+        return deleted_count, failed_ids, errors
+
 
     # ====================================================================
     # Services Utilisateur

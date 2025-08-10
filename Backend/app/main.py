@@ -23,7 +23,12 @@ from app.api.endpoints import type_collaborateur_router
 from app.api.endpoints import affectations
 from app.api.endpoints import validation
 from app.api.endpoints import affectation_list
-
+from app.api.endpoints import budget
+from app.api.endpoints import budget_admin
+from app.api.endpoints import budget_directeur
+from app.api.endpoints import sap_export
+from app.api.endpoints import dashboard
+from app.api.endpoints import vehicules
 # Importez la fonction setup_security_middlewares depuis votre module de sécurité
 from app.core.security_middleware import setup_security_middlewares
 # Importez Base et engine pour la création des tables si nécessaire
@@ -142,6 +147,12 @@ app.include_router(type_collaborateur_router.router)
 app.include_router(affectations.router)
 app.include_router(validation.router)
 app.include_router(affectation_list.router)
+app.include_router(budget.router)
+app.include_router(budget_admin.router)
+app.include_router(budget_directeur.router)
+app.include_router(sap_export.router)
+app.include_router(dashboard.router)
+app.include_router(vehicules.router)
 
 @app.get("/")
 async def root():

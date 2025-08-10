@@ -229,344 +229,424 @@ const DirecteursPage = () => {
         setError(null);
     };
 
+    // Affiche un message d'erreur spécifique si la permission de lecture est manquante
     if (error && error.includes("Vous n'avez pas la permission de consulter les directeurs.")) {
         return (
-            <div className="text-center text-red-700 bg-red-100 border border-red-400 p-4 rounded-md mt-10 mx-auto max-w-lg">
-                Vous n'êtes pas autorisé à consulter cette page.
+            <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+                <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md">
+                    <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+                        <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                        </svg>
+                    </div>
+                    <h3 className="text-xl font-semibold mb-2 text-slate-800">Accès Refusé</h3>
+                    <p className="text-slate-600">Vous n'êtes pas autorisé à consulter cette page.</p>
+                </div>
             </div>
         );
     }
 
-    return (
-        <div className="container mx-auto p-6 bg-white shadow-lg rounded-lg">
-            <h1 className="text-4xl font-bold text-gray-800 mb-8 text-center">Gestion des Directeurs</h1>
-
-            {/* Error Display */}
-            {error && (
-                <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-md">
-                    <strong>Erreur :</strong> {error}
-                    <button 
-                        onClick={() => setError(null)}
-                        className="float-right text-red-800 hover:text-red-900"
-                    >
-                        ×
-                    </button>
-                </div>
-            )}
-
-            {/* Filtres */}
-            <div className="mb-8 p-6 bg-gray-50 rounded-lg shadow-sm">
-                <h2 className="text-2xl font-semibold text-gray-700 mb-4">Filtres de recherche</h2>
-                <div className="flex flex-wrap items-center gap-4">
-                    <input
-                        type="text"
-                        name="nom"
-                        placeholder="Filtrer par nom"
-                        value={filters.nom}
-                        onChange={handleFilterChange}
-                        className="p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 flex-grow"
-                    />
-                    <input
-                        type="text"
-                        name="prenom"
-                        placeholder="Filtrer par prénom"
-                        value={filters.prenom}
-                        onChange={handleFilterChange}
-                        className="p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 flex-grow"
-                    />
-                    <select
-                        name="direction_id"
-                        value={filters.direction_id}
-                        onChange={handleFilterChange}
-                        className="p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 w-40"
-                    >
-                        <option value="">Toutes les directions</option>
-                        {directions.map(dir => (
-                            <option key={dir.id} value={dir.id}>{dir.nom}</option>
-                        ))}
-                    </select>
-                    <button 
-                        onClick={applyFilters} 
-                        disabled={loading}
-                        className="bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-150 ease-in-out shadow-md disabled:opacity-50"
-                    >
-                        {loading ? 'Chargement...' : 'Appliquer'}
-                    </button>
-                </div>
+    if (loading) return (
+        <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+            <div className="flex flex-col items-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100">
+                <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-blue-600 mb-4"></div>
+                <p className="text-lg font-medium text-slate-700">Chargement...</p>
             </div>
+        </div>
+    );
 
-            {/* Formulaire */}
-            <div className="mb-8 p-6 bg-gray-50 rounded-lg shadow-sm">
-                {hasPermission('directeur:create') || hasPermission('directeur:update') ? (
-                    <button
-                        onClick={() => {
-                            setShowForm(!showForm);
-                            setEditingDirecteur(null);
-                            resetForm();
-                        }}
-                        className="bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition duration-150 ease-in-out shadow-md"
-                    >
-                        {showForm ? 'Masquer le formulaire' : 'Ajouter / Modifier un directeur'}
-                    </button>
-                ) : (
-                    <p className="text-gray-600">Vous n'avez pas les permissions pour ajouter ou modifier des directeurs.</p>
-                )}
+    if (error) return (
+        <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+            <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md">
+                <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+                    <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <h3 className="text-xl font-semibold mb-2 text-slate-800">Erreur</h3>
+                <p className="text-slate-600">{error}</p>
+            </div>
+        </div>
+    );
 
-                {showForm && (
-                    <div className="mt-6 p-6 border border-gray-200 rounded-lg bg-white shadow-md">
-                        <h2 className="text-2xl font-semibold text-gray-700 mb-4">
-                            {editingDirecteur ? 'Modifier le Directeur' : 'Ajouter un Nouveau Directeur'}
-                        </h2>
-                        
-                        {/* Toggle pour créer un nouvel utilisateur ou utiliser un existant (seulement en mode création) */}
-                        {!editingDirecteur && (
-                            <div className="mb-4">
-                                <label className="flex items-center space-x-2">
-                                    <input
-                                        type="radio"
-                                        name="userType"
-                                        checked={createNewUser}
-                                        onChange={() => setCreateNewUser(true)}
-                                        className="text-blue-600"
-                                    />
-                                    <span>Créer un nouvel utilisateur</span>
-                                </label>
-                                <label className="flex items-center space-x-2 mt-2">
-                                    <input
-                                        type="radio"
-                                        name="userType"
-                                        checked={!createNewUser}
-                                        onChange={() => setCreateNewUser(false)}
-                                        className="text-blue-600"
-                                    />
-                                    <span>Utiliser un utilisateur existant</span>
-                                </label>
-                            </div>
-                        )}
+    return (
+        <div className="min-h-screen bg-slate-50 p-6">
+            <div className="max-w-7xl mx-auto space-y-6">
+                {/* Header */}
+                <div className="text-center mb-8">
+                    <h1 className="text-3xl font-bold text-slate-800 mb-2">Gestion des Directeurs</h1>
+                    <p className="text-slate-600">Gérez les directeurs et leurs directions</p>
+                </div>
 
-                        <form onSubmit={handleFormSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label htmlFor="nom" className="block text-sm font-medium text-gray-700 mb-1">Nom:</label>
-                                <input 
-                                    type="text" 
-                                    name="nom" 
-                                    id="nom" 
-                                    value={formData.nom} 
-                                    onChange={handleFormChange} 
-                                    required 
-                                    disabled={submitting}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50" 
-                                />
-                            </div>
-                            <div>
-                                <label htmlFor="prenom" className="block text-sm font-medium text-gray-700 mb-1">Prénom:</label>
-                                <input 
-                                    type="text" 
-                                    name="prenom" 
-                                    id="prenom" 
-                                    value={formData.prenom} 
-                                    onChange={handleFormChange} 
-                                    required 
-                                    disabled={submitting}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50" 
-                                />
-                            </div>
-                           
-                            <div>
-                                <label htmlFor="direction_id" className="block text-sm font-medium text-gray-700 mb-1">Direction:</label>
-                                <select 
-                                    name="direction_id" 
-                                    id="direction_id" 
-                                    value={formData.direction_id} 
-                                    onChange={handleFormChange} 
-                                    required 
-                                    disabled={submitting}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
+                {/* Filtres */}
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                        <div>
+                            <label htmlFor="filterNom" className="block text-sm font-medium mb-2 text-slate-700">Nom</label>
+                            <input
+                                type="text"
+                                name="nom"
+                                id="filterNom"
+                                placeholder="Rechercher par nom..."
+                                value={filters.nom}
+                                onChange={handleFilterChange}
+                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="filterPrenom" className="block text-sm font-medium mb-2 text-slate-700">Prénom</label>
+                            <input
+                                type="text"
+                                name="prenom"
+                                id="filterPrenom"
+                                placeholder="Rechercher par prénom..."
+                                value={filters.prenom}
+                                onChange={handleFilterChange}
+                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="filterDirection" className="block text-sm font-medium mb-2 text-slate-700">Direction</label>
+                            <select
+                                name="direction_id"
+                                id="filterDirection"
+                                value={filters.direction_id}
+                                onChange={handleFilterChange}
+                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+                            >
+                                <option value="">Toutes les directions</option>
+                                {directions.map(dir => (
+                                    <option key={dir.id} value={dir.id}>{dir.nom}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <button 
+                                onClick={applyFilters} 
+                                disabled={loading}
+                                className="w-full px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                </svg>
+                                Rechercher
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Formulaire */}
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200">
+                    <div className="p-6 border-b border-slate-200">
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-lg font-semibold text-slate-800">
+                                {showForm ? (editingDirecteur ? 'Modifier le Directeur' : 'Nouveau Directeur') : 'Actions'}
+                            </h2>
+                            {(hasPermission('directeur:create') || hasPermission('directeur:update')) && (
+                                <button
+                                    onClick={() => {
+                                        setShowForm(!showForm);
+                                        setEditingDirecteur(null);
+                                        resetForm();
+                                        setError(null);
+                                    }}
+                                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
                                 >
-                                    <option value="">Sélectionner une direction</option>
-                                    {directions.map(dir => (
-                                        <option key={dir.id} value={dir.id}>{dir.nom}</option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            {/* Champs spécifiques selon le mode */}
-                            {!editingDirecteur && (
-                                <>
-                                    {createNewUser ? (
-                                        // Champs pour créer un nouvel utilisateur
+                                    {showForm ? (
                                         <>
-                                            <div>
-                                                <label htmlFor="login" className="block text-sm font-medium text-gray-700 mb-1">Login:</label>
-                                                <input 
-                                                    type="text" 
-                                                    name="login" 
-                                                    id="login" 
-                                                    value={formData.login} 
-                                                    onChange={handleFormChange} 
-                                                    required 
-                                                    disabled={submitting}
-                                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50" 
-                                                />
-                                            </div>
-                                            <div>
-                                                <label htmlFor="motDePasse" className="block text-sm font-medium text-gray-700 mb-1">Mot de passe:</label>
-                                                <input 
-                                                    type="password" 
-                                                    name="motDePasse" 
-                                                    id="motDePasse" 
-                                                    value={formData.motDePasse} 
-                                                    onChange={handleFormChange} 
-                                                    required 
-                                                    disabled={submitting}
-                                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50" 
-                                                />
-                                            </div>
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                            Annuler
                                         </>
                                     ) : (
-                                        // Champ pour sélectionner un utilisateur existant
-                                        <div>
-                                            <label htmlFor="utilisateur_id" className="block text-sm font-medium text-gray-700 mb-1">Utilisateur existant:</label>
-                                            <select 
-                                                name="utilisateur_id" 
-                                                id="utilisateur_id" 
-                                                value={formData.utilisateur_id} 
-                                                onChange={handleFormChange} 
-                                                required 
-                                                disabled={submitting}
-                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
-                                            >
-                                                <option value="">Sélectionner un utilisateur</option>
-                                                {utilisateurs.map(user => (
-                                                    <option key={user.id} value={user.id}>
-                                                        {user.login} ({user.nom} {user.prenom})
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
+                                        <>
+                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                            </svg>
+                                            Ajouter
+                                        </>
                                     )}
-                                </>
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {showForm && (
+                        <div className="p-6 bg-slate-50">
+                            {/* Toggle pour créer un nouvel utilisateur ou utiliser un existant (seulement en mode création) */}
+                            {!editingDirecteur && (
+                                <div className="mb-6 p-4 bg-white rounded-lg border border-slate-200">
+                                    <h3 className="text-sm font-medium text-slate-700 mb-3">Type d'utilisateur</h3>
+                                    <div className="flex gap-4">
+                                        <label className="flex items-center space-x-2 cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                name="userType"
+                                                checked={createNewUser}
+                                                onChange={() => setCreateNewUser(true)}
+                                                className="text-blue-600 focus:ring-blue-500"
+                                            />
+                                            <span className="text-sm text-slate-700">Créer un nouvel utilisateur</span>
+                                        </label>
+                                        <label className="flex items-center space-x-2 cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                name="userType"
+                                                checked={!createNewUser}
+                                                onChange={() => setCreateNewUser(false)}
+                                                className="text-blue-600 focus:ring-blue-500"
+                                            />
+                                            <span className="text-sm text-slate-700">Utiliser un utilisateur existant</span>
+                                        </label>
+                                    </div>
+                                </div>
                             )}
 
-                            <div className="col-span-1 md:col-span-2 flex justify-end space-x-3 mt-4">
-                                <button 
-                                    type="submit" 
-                                    disabled={submitting}
-                                    className="bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition duration-150 ease-in-out shadow-md disabled:opacity-50"
+                            <form onSubmit={handleFormSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label htmlFor="nom" className="block text-sm font-medium mb-2 text-slate-700">Nom *</label>
+                                    <input 
+                                        type="text" 
+                                        name="nom" 
+                                        id="nom" 
+                                        value={formData.nom} 
+                                        onChange={handleFormChange} 
+                                        required 
+                                        disabled={submitting}
+                                        className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors disabled:opacity-50"
+                                        placeholder="Entrez le nom..."
+                                    />
+                                </div>
+                                <div>
+                                    <label htmlFor="prenom" className="block text-sm font-medium mb-2 text-slate-700">Prénom *</label>
+                                    <input 
+                                        type="text" 
+                                        name="prenom" 
+                                        id="prenom" 
+                                        value={formData.prenom} 
+                                        onChange={handleFormChange} 
+                                        required 
+                                        disabled={submitting}
+                                        className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors disabled:opacity-50"
+                                        placeholder="Entrez le prénom..."
+                                    />
+                                </div>
+                                
+                                <div>
+                                    <label htmlFor="direction_id" className="block text-sm font-medium mb-2 text-slate-700">Direction *</label>
+                                    <select 
+                                        name="direction_id" 
+                                        id="direction_id" 
+                                        value={formData.direction_id} 
+                                        onChange={handleFormChange} 
+                                        required 
+                                        disabled={submitting}
+                                        className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors disabled:opacity-50"
+                                    >
+                                        <option value="">Sélectionner une direction</option>
+                                        {directions.map(dir => (
+                                            <option key={dir.id} value={dir.id}>{dir.nom}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                {/* Champs spécifiques selon le mode */}
+                                {!editingDirecteur && (
+                                    <>
+                                        {createNewUser ? (
+                                            // Champs pour créer un nouvel utilisateur
+                                            <>
+                                                <div>
+                                                    <label htmlFor="login" className="block text-sm font-medium mb-2 text-slate-700">Login *</label>
+                                                    <input 
+                                                        type="text" 
+                                                        name="login" 
+                                                        id="login" 
+                                                        value={formData.login} 
+                                                        onChange={handleFormChange} 
+                                                        required 
+                                                        disabled={submitting}
+                                                        className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors disabled:opacity-50"
+                                                        placeholder="Entrez le login..."
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label htmlFor="motDePasse" className="block text-sm font-medium mb-2 text-slate-700">Mot de passe *</label>
+                                                    <input 
+                                                        type="password" 
+                                                        name="motDePasse" 
+                                                        id="motDePasse" 
+                                                        value={formData.motDePasse} 
+                                                        onChange={handleFormChange} 
+                                                        required 
+                                                        disabled={submitting}
+                                                        className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors disabled:opacity-50"
+                                                        placeholder="Entrez le mot de passe..."
+                                                    />
+                                                </div>
+                                            </>
+                                        ) : (
+                                            // Champ pour sélectionner un utilisateur existant
+                                            <div>
+                                                <label htmlFor="utilisateur_id" className="block text-sm font-medium mb-2 text-slate-700">Utilisateur existant *</label>
+                                                <select 
+                                                    name="utilisateur_id" 
+                                                    id="utilisateur_id" 
+                                                    value={formData.utilisateur_id} 
+                                                    onChange={handleFormChange} 
+                                                    required 
+                                                    disabled={submitting}
+                                                    className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors disabled:opacity-50"
+                                                >
+                                                    <option value="">Sélectionner un utilisateur</option>
+                                                    {utilisateurs.map(user => (
+                                                        <option key={user.id} value={user.id}>
+                                                            {user.login} ({user.nom} {user.prenom})
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+
+                                <div className="md:col-span-2 flex gap-3 pt-4">
+                                    <button 
+                                        type="submit" 
+                                        disabled={submitting}
+                                        className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+                                    >
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        {submitting ? 'Enregistrement...' : (editingDirecteur ? 'Mettre à jour' : 'Créer')}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    )}
+                </div>
+
+                {/* Tableau */}
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    {directeurs.length === 0 ? (
+                        <div className="text-center py-16">
+                            <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
+                                <svg className="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                </svg>
+                            </div>
+                            <p className="text-slate-500">Aucun directeur trouvé</p>
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full divide-y divide-slate-200">
+                                <thead className="bg-dark-azure-900 text-white font-bold">
+                                    <tr>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">ID</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Nom</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Prénom</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Direction</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Login</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Rôle</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Missions</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Date création</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="bg-white divide-y divide-slate-200">
+                                    {directeurs.map((directeur) => (
+                                        <tr key={directeur.id} className="hover:bg-slate-50 transition-colors">
+                                            <td className="px-6 py-4 text-sm text-slate-500">{directeur.id}</td>
+                                            <td className="px-6 py-4 text-sm font-medium text-slate-900">{directeur.nom}</td>
+                                            <td className="px-6 py-4 text-sm font-medium text-slate-900">{directeur.prenom}</td>
+                                            <td className="px-6 py-4 text-sm text-slate-500">{directeur.direction_nom || 'N/A'}</td>
+                                            <td className="px-6 py-4 text-sm text-slate-500">{directeur.utilisateur_login || 'N/A'}</td>
+                                            <td className="px-6 py-4">
+                                                <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-purple-100 text-purple-800">
+                                                    {directeur.utilisateur_role || 'N/A'}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">
+                                                    {directeur.nombre_missions || 0}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4 text-sm text-slate-500">
+                                                {directeur.created_at ? new Date(directeur.created_at).toLocaleDateString('fr-FR') : 'N/A'}
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center gap-2">
+                                                    {hasPermission('directeur:update') && (
+                                                        <button 
+                                                            onClick={() => handleEditClick(directeur)} 
+                                                            disabled={loading}
+                                                            className="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-50"
+                                                            title="Modifier"
+                                                        >
+                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                                            </svg>
+                                                        </button>
+                                                    )}
+                                                    {hasPermission('directeur:delete') && (
+                                                        <button 
+                                                            onClick={() => handleDelete(directeur.id)} 
+                                                            disabled={loading}
+                                                            className="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                                                            title="Supprimer"
+                                                        >
+                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                            </svg>
+                                                        </button>
+                                                    )}
+                                                    {!(hasPermission('directeur:update') || hasPermission('directeur:delete')) && (
+                                                        <span className="text-slate-400 text-xs">Aucune action</span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <button
+                                    onClick={() => setPage(prev => Math.max(prev - 1, 1))}
+                                    disabled={page === 1 || loading}
+                                    className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                                 >
-                                    {submitting ? 'Enregistrement...' : (editingDirecteur ? 'Mettre à jour' : 'Créer')}
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7"></path>
+                                    </svg>
+                                    Précédent
                                 </button>
-                                <button 
-                                    type="button" 
-                                    onClick={handleCloseForm} 
-                                    disabled={submitting}
-                                    className="bg-gray-500 text-white py-2 px-4 rounded-md hover:bg-gray-600 transition duration-150 ease-in-out shadow-md disabled:opacity-50"
+                                <span className="text-sm text-slate-600">
+                                    Page {page} sur {totalPages} • {totalItems} éléments
+                                </span>
+                                <button
+                                    onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}
+                                    disabled={page === totalPages || loading}
+                                    className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                                 >
-                                    Annuler
+                                    Suivant
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
                                 </button>
                             </div>
-                        </form>
+                        </div>
                     </div>
                 )}
-            </div>
-
-            {/* Liste des directeurs */}
-            <div className="mb-8 p-6 bg-gray-50 rounded-lg shadow-sm">
-                <h2 className="text-2xl font-semibold text-gray-700 mb-4">Liste des Directeurs</h2>
-                {loading ? (
-                    <div className="text-center py-8">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                        <p className="text-gray-600">Chargement des directeurs...</p>
-                    </div>
-                ) : directeurs.length === 0 ? (
-                    <p className="text-gray-600 text-center py-8">Aucun directeur trouvé.</p>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full bg-white rounded-lg shadow-md">
-                            <thead className="bg-gray-200">
-                                <tr>
-                                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">ID</th>
-                                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">Nom</th>
-                                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">Prénom</th>
-                                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">Direction</th>
-                                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">Login Utilisateur</th>
-                                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">Rôle</th>
-                                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">Nb Missions</th>
-                                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">Date création</th>
-                                    <th className="py-3 px-4 text-left text-sm font-semibold text-gray-700">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {directeurs.map((directeur) => (
-                                    <tr key={directeur.id} className="border-t border-gray-200 hover:bg-gray-50 transition duration-150 ease-in-out">
-                                        <td className="py-3 px-4">{directeur.id}</td>
-                                        <td className="py-3 px-4">{directeur.nom}</td>
-                                        <td className="py-3 px-4">{directeur.prenom}</td>
-                                        <td className="py-3 px-4">{directeur.direction_nom || 'N/A'}</td>
-                                        <td className="py-3 px-4">{directeur.utilisateur_login || 'N/A'}</td>
-                                        <td className="py-3 px-4">
-                                            <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
-                                                {directeur.utilisateur_role || 'N/A'}
-                                            </span>
-                                        </td>
-                                        <td className="py-3 px-4">
-                                            <span className="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">
-                                                {directeur.nombre_missions || 0}
-                                            </span>
-                                        </td>
-                                        <td className="py-3 px-4">
-                                            {directeur.created_at ? new Date(directeur.created_at).toLocaleDateString('fr-FR') : 'N/A'}
-                                        </td>
-                                        <td className="py-3 px-4 flex space-x-2">
-                                            {hasPermission('directeur:update') && (
-                                                <button 
-                                                    onClick={() => handleEditClick(directeur)} 
-                                                    disabled={loading}
-                                                    className="bg-blue-500 text-white py-1 px-3 rounded-md text-sm hover:bg-blue-600 transition duration-150 ease-in-out disabled:opacity-50"
-                                                >
-                                                    Modifier
-                                                </button>
-                                            )}
-                                            {hasPermission('directeur:delete') && (
-                                                <button 
-                                                    onClick={() => handleDelete(directeur.id)} 
-                                                    disabled={loading}
-                                                    className="bg-red-500 text-white py-1 px-3 rounded-md text-sm hover:bg-red-600 transition duration-150 ease-in-out disabled:opacity-50"
-                                                >
-                                                    Supprimer
-                                                </button>
-                                            )}
-                                            {!(hasPermission('directeur:update') || hasPermission('directeur:delete')) && (
-                                                <span className="text-gray-500 text-sm">Pas d'actions</span>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-            </div>
-
-            {/* Pagination */}
-            <div className="flex justify-center items-center space-x-4 mt-8">
-                <button
-                    onClick={() => setPage(prev => Math.max(prev - 1, 1))}
-                    disabled={page === 1 || loading}
-                    className="bg-gray-300 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-400 transition duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    Précédent
-                </button>
-                <span className="text-lg font-semibold text-gray-700">
-                    Page {page} sur {totalPages} ({totalItems} éléments)
-                </span>
-                <button
-                    onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}
-                    disabled={page === totalPages || loading}
-                    className="bg-gray-300 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-400 transition duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    Suivant
-                </button>
             </div>
         </div>
     );

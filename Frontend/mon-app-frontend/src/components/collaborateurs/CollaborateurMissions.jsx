@@ -1,12 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import moment from 'moment'; // For date formatting, install with `npm install moment` or `yarn add moment`
-
-// Import the authentication context and axios instance
-// Adjusted path: '../../contexts/AuthContext' because CollaborateurMissions.jsx is now in 'src/components/collaborateurs/'
+import moment from 'moment';
 import { useAuth, axiosInstance } from '../../contexts/AuthContext';
 
 const CollaborateurMissions = () => {
-    // Use the useAuth hook to get authentication state and methods
     const { isAuthenticated, loading: authLoading, authReady } = useAuth();
 
     const [profile, setProfile] = useState(null);
@@ -15,73 +11,62 @@ const CollaborateurMissions = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [missionsPerPage, setMissionsPerPage] = useState(10);
     const [totalPages, setTotalPages] = useState(1);
-    const [filterStatus, setFilterStatus] = useState('');
-    const [filterStartDate, setFilterStartDate] = useState('');
-    const [filterEndDate, setFilterEndDate] = useState('');
-    const [searchQuery, setSearchQuery] = useState('');
+    const [filters, setFilters] = useState({
+        status: '',
+        startDate: '',
+        endDate: '',
+        search: ''
+    });
     const [selectedMission, setSelectedMission] = useState(null);
-    // Removed states for missionStats, recentMissions, periodMissions, and their related loading/error states
     const [selectedMissionAffectation, setSelectedMissionAffectation] = useState(null);
-
-    // États de chargement et d'erreur généraux pour la liste principale des missions
     const [componentLoading, setComponentLoading] = useState(true);
     const [error, setError] = useState(null);
 
-
-    // Fonction générique pour récupérer les données, avec des setters d'erreur/chargement spécifiques
     const fetchData = useCallback(async (endpoint, setStateFunction, params = {}, specificSetError = setError, specificSetLoading = setComponentLoading) => {
         specificSetLoading(true);
-        specificSetError(null); // Clear previous specific error
+        specificSetError(null);
         try {
             const response = await axiosInstance.get(endpoint, { params });
             setStateFunction(response.data);
             return response.data;
         } catch (err) {
             console.error(`Error fetching ${endpoint}:`, err.response?.data || err.message);
-            // Capture the specific error message from the backend if available
-            let errorMessage = 'An error occurred';
+            let errorMessage = 'Une erreur est survenue';
             if (err.response?.data?.detail) {
                 if (Array.isArray(err.response.data.detail)) {
-                    // If 'detail' is an array of validation errors, join their messages
                     errorMessage = err.response.data.detail.map(e => {
                         if (typeof e === 'object' && e !== null) {
-                            // Prioritize 'msg' for Pydantic validation errors, then 'detail', then stringify
                             return e.msg || e.detail || JSON.stringify(e);
                         }
-                        return String(e); // Fallback for non-object elements in detail array
+                        return String(e);
                     }).join('; ');
                 } else if (typeof err.response.data.detail === 'string') {
-                    // If 'detail' is a simple string
                     errorMessage = err.response.data.detail;
                 } else if (typeof err.response.data.detail === 'object' && err.response.data.detail !== null) {
-                    // If 'detail' is an object (e.g., {detail: "message"})
                     errorMessage = err.response.data.detail.detail || JSON.stringify(err.response.data.detail);
                 }
             } else if (err.message) {
                 errorMessage = err.message;
             }
-            // Ensure errorMessage is a string before setting it to prevent "Objects are not valid as a React child"
             specificSetError(String(errorMessage));
             return null;
         } finally {
             specificSetLoading(false);
         }
-    }, []); // No dependencies needed for axiosInstance as it's configured globally
+    }, []);
 
-    // Fetch Profile - only if authenticated and auth context is ready
     useEffect(() => {
         if (isAuthenticated && authReady) {
             fetchData('/collaborateur/profile', setProfile);
         }
     }, [isAuthenticated, authReady, fetchData]);
 
-    // Fetch Missions (with filters and pagination) - only if authenticated and auth context is ready
     const fetchMissions = useCallback(async () => {
         if (isAuthenticated && authReady) {
             const data = await fetchData('/collaborateur/missions', setMissions, {
-                statut: filterStatus || undefined,
-                date_debut: filterStartDate || undefined,
-                date_fin: filterEndDate || undefined,
+                statut: filters.status || undefined,
+                date_debut: filters.startDate || undefined,
+                date_fin: filters.endDate || undefined,
                 page: currentPage,
                 per_page: missionsPerPage,
             });
@@ -91,371 +76,626 @@ const CollaborateurMissions = () => {
                 setTotalPages(data.total_pages);
             }
         }
-    }, [isAuthenticated, authReady, fetchData, filterStatus, filterStartDate, filterEndDate, currentPage, missionsPerPage]);
+    }, [isAuthenticated, authReady, fetchData, filters.status, filters.startDate, filters.endDate, currentPage, missionsPerPage]);
 
     useEffect(() => {
         fetchMissions();
     }, [fetchMissions]);
 
-    // Fetch Mission Details
     const fetchMissionDetails = async (missionId) => {
         if (isAuthenticated && authReady) {
-            setSelectedMissionAffectation(null); // Clear previous affectation
+            setSelectedMissionAffectation(null);
             await fetchData(`/collaborateur/missions/${missionId}`, (data) => setSelectedMission(data.mission));
         }
     };
 
-    // Fetch Mission Search Results
-    const handleSearch = async () => {
-        if (isAuthenticated && authReady && searchQuery.trim()) {
-            const data = await fetchData('/collaborateur/missions/search', setMissions, {
-                query: searchQuery,
-                page: currentPage,
-                per_page: missionsPerPage,
-            });
-            if (data) {
-                setMissions(data.missions);
-                setTotalMissions(data.total);
-                setTotalPages(data.total_pages);
-            }
-        } else if (!searchQuery.trim() && isAuthenticated && authReady) {
-            // If search query is cleared, re-fetch all missions
-            fetchMissions();
-        }
-    };
-
-    // Removed useEffect for fetching Mission Stats
-    // Removed useEffect for fetching Recent Missions
-    // Removed fetchMissionsByPeriod function
-
-    // Fetch Mission Affectation Details
     const fetchMissionAffectation = async (missionId) => {
         if (isAuthenticated && authReady) {
             await fetchData(`/collaborateur/missions/${missionId}/affectation`, setSelectedMissionAffectation);
         }
     };
 
-    const handlePageChange = (newPage) => {
-        setCurrentPage(newPage);
+    const handleSearch = async () => {
+        if (isAuthenticated && authReady && filters.search.trim()) {
+            const data = await fetchData('/collaborateur/missions/search', setMissions, {
+                query: filters.search,
+                page: currentPage,
+                per_page: missionsPerPage,
+            });
+            if (data) {
+                setMissions(data.missions);
+                setTotalMissions(data.total);
+                setTotalPages(data.total_pages);
+            }
+        } else if (!filters.search.trim() && isAuthenticated && authReady) {
+            fetchMissions();
+        }
     };
 
-    const handleFilterSubmit = (e) => {
-        e.preventDefault();
-        setCurrentPage(1); // Reset to first page on new filter
-        fetchMissions();
+    const handleFilterChange = (e) => {
+        const { name, value } = e.target;
+        setFilters(prevFilters => ({ ...prevFilters, [name]: value }));
     };
 
-    const handleClearFilters = () => {
-        setFilterStatus('');
-        setFilterStartDate('');
-        setFilterEndDate('');
+    const applyFilters = () => {
         setCurrentPage(1);
         fetchMissions();
     };
 
-    // Handle initial loading state based on AuthContext
+    const handleClearFilters = () => {
+        setFilters({
+            status: '',
+            startDate: '',
+            endDate: '',
+            search: ''
+        });
+        setCurrentPage(1);
+        fetchMissions();
+    };
+
+    const getStatusBadgeColor = (status) => {
+        switch (status?.toLowerCase()) {
+            case 'creee':
+                return 'bg-blue-100 text-blue-800';
+            case 'en_cours':
+                return 'bg-yellow-100 text-yellow-800';
+            case 'terminee':
+                return 'bg-green-100 text-green-800';
+            case 'annulee':
+                return 'bg-red-100 text-red-800';
+            default:
+                return 'bg-slate-100 text-slate-800';
+        }
+    };
+
     if (authLoading || !authReady) {
-        return <div className="p-4 text-blue-500">Authenticating...</div>;
+        return (
+            <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+                <div className="flex flex-col items-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100">
+                    <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-blue-600 mb-4"></div>
+                    <p className="text-lg font-medium text-slate-700">Authentification...</p>
+                </div>
+            </div>
+        );
     }
 
     if (!isAuthenticated) {
-        return <div className="p-4 text-red-500">Please log in to view collaborator missions.</div>;
+        return (
+            <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+                <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md">
+                    <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+                        <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                        </svg>
+                    </div>
+                    <h3 className="text-xl font-semibold mb-2 text-slate-800">Authentification Requise</h3>
+                    <p className="text-slate-600">Veuillez vous connecter pour accéder à vos missions.</p>
+                </div>
+            </div>
+        );
     }
 
-    // Adjusted combined loading check
     if (componentLoading && !profile && missions.length === 0) {
-        return <div className="p-4 text-blue-500">Loading data...</div>;
+        return (
+            <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+                <div className="flex flex-col items-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100">
+                    <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-blue-600 mb-4"></div>
+                    <p className="text-lg font-medium text-slate-700">Chargement...</p>
+                </div>
+            </div>
+        );
     }
 
     if (error) {
-        return <div className="p-4 text-red-500">Error: {error}</div>;
+        return (
+            <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+                <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md">
+                    <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+                        <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 className="text-xl font-semibold mb-2 text-slate-800">Erreur</h3>
+                    <p className="text-slate-600">{error}</p>
+                </div>
+            </div>
+        );
     }
 
     return (
-        <div className="p-6 bg-gray-100 min-h-screen font-inter"> {/* Added font-inter */}
-            <h1 className="text-3xl font-bold text-gray-800 mb-6">Tableau de Bord Collaborateur</h1>
-
-            {/* Profile Section */}
-            <div className="bg-white p-6 rounded-lg shadow-md mb-8">
-                <h2 className="text-2xl font-semibold text-gray-700 mb-4">Mon Profil</h2>
-                {profile ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <p><strong>Nom:</strong> {profile.nom}</p>
-                        <p><strong>Matricule:</strong> {profile.matricule}</p>
-                        <p><strong>Disponible:</strong> {profile.disponible ? 'Oui' : 'Non'}</p>
-                        <p><strong>Type Collaborateur:</strong> {profile.type_collaborateur}</p>
-                        <p><strong>Direction:</strong> {profile.direction}</p>
-                    </div>
-                ) : (
-                    <p>Chargement du profil...</p>
-                )}
-            </div>
-
-            {/* Removed Mission Statistics Section */}
-            {/* Removed Recent Missions Section */}
-            {/* Removed Missions by Period Section */}
-
-            {/* Mission List Section */}
-            <div className="bg-white p-6 rounded-lg shadow-md mb-8">
-                <h2 className="text-2xl font-semibold text-gray-700 mb-4">Mes Missions</h2>
-
-                {/* Filters */}
-                <form onSubmit={handleFilterSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 items-end">
-                    <div>
-                        <label htmlFor="statut" className="block text-sm font-medium text-gray-700 mb-1">Statut:</label>
-                        <select
-                            id="statut"
-                            value={filterStatus}
-                            onChange={(e) => setFilterStatus(e.target.value)}
-                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
-                        >
-                            <option value="">Tous les statuts</option>
-                            <option value="CREEE">Créée</option>
-                            <option value="EN_COURS">En cours</option>
-                            <option value="TERMINEE">Terminée</option>
-                            <option value="ANNULEE">Annulée</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label htmlFor="dateDebutFilter" className="block text-sm font-medium text-gray-700 mb-1">Date Début:</label>
-                        <input
-                            type="date"
-                            id="dateDebutFilter"
-                            value={filterStartDate ? moment(filterStartDate).format('YYYY-MM-DD') : ''}
-                            onChange={(e) => setFilterStartDate(e.target.value ? moment(e.target.value).format('YYYY-MM-DDTHH:mm:ss') + 'Z' : '')}
-                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
-                        />
-                    </div>
-                    <div>
-                        <label htmlFor="dateFinFilter" className="block text-sm font-medium text-gray-700 mb-1">Date Fin:</label>
-                        <input
-                            type="date"
-                            id="dateFinFilter"
-                            value={filterEndDate ? moment(filterEndDate).format('YYYY-MM-DD') : ''}
-                            onChange={(e) => setFilterEndDate(e.target.value ? moment(e.target.value).format('YYYY-MM-DDTHH:mm:ss') + 'Z' : '')}
-                            className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
-                        />
-                    </div>
-                    <div className="flex gap-2">
-                        <button
-                            type="submit"
-                            className="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-50"
-                        >
-                            Filtrer
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleClearFilters}
-                            className="bg-gray-300 text-gray-800 px-4 py-2 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-opacity-50"
-                        >
-                            Effacer Filtres
-                        </button>
-                    </div>
-                </form>
-
-                {/* Search */}
-                <div className="flex mb-6 gap-2">
-                    <input
-                        type="text"
-                        placeholder="Rechercher par objet, moyen de transport..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="flex-grow border border-gray-300 rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500"
-                    />
-                    <button
-                        onClick={handleSearch}
-                        className="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-opacity-50"
-                    >
-                        Rechercher
-                    </button>
+        <div className="min-h-screen bg-slate-50 p-6">
+            <div className="max-w-7xl mx-auto space-y-6">
+                {/* Header */}
+                <div className="text-center mb-8">
+                    <h1 className="text-3xl font-bold text-slate-800 mb-2">Tableau de Bord Collaborateur</h1>
+                    <p className="text-slate-600">Gérez vos missions et consultez vos informations</p>
                 </div>
 
-                {/* Missions Table */}
-                {missions.length > 0 ? (
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full bg-white border border-gray-200 rounded-lg">
-                            <thead className="bg-gray-50">
-                                <tr>
-                                    <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-                                    <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Objet</th>
-                                    <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Début</th>
-                                    <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fin</th>
-                                    <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Statut</th>
-                                    <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-200">
-                                {missions.map((mission) => (
-                                    <tr key={mission.id}>
-                                        <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-900">{mission.id}</td>
-                                        <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-900">{mission.objet}</td>
-                                        <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-900">{moment(mission.dateDebut).format('DD/MM/YYYY')}</td>
-                                        <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-900">{moment(mission.dateFin).format('DD/MM/YYYY')}</td>
-                                        <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-900">
-                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                                mission.statut === 'CREEE' ? 'bg-blue-100 text-blue-800' :
-                                                mission.statut === 'EN_COURS' ? 'bg-yellow-100 text-yellow-800' :
-                                                mission.statut === 'TERMINEE' ? 'bg-green-100 text-green-800' :
-                                                'bg-red-100 text-red-800'
-                                            }`}>
-                                                {mission.statut}
-                                            </span>
-                                        </td>
-                                        <td className="py-3 px-4 whitespace-nowrap text-sm font-medium">
-                                            <button
-                                                onClick={() => fetchMissionDetails(mission.id)}
-                                                className="text-indigo-600 hover:text-indigo-900 mr-2"
-                                            >
-                                                Détails
-                                            </button>
-                                            <button
-                                                onClick={() => fetchMissionAffectation(mission.id)}
-                                                className="text-teal-600 hover:text-teal-900"
-                                            >
-                                                Affectation
-                                            </button>
-                                        </td>
-                                    </tr>
+                {/* Profile Section */}
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <h2 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                        <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                        Mon Profil
+                    </h2>
+                    {profile ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div className="bg-slate-50 rounded-lg p-4">
+                                <p className="text-sm text-slate-500 mb-1">Nom</p>
+                                <p className="font-medium text-slate-900">{profile.nom}</p>
+                            </div>
+                            <div className="bg-slate-50 rounded-lg p-4">
+                                <p className="text-sm text-slate-500 mb-1">Matricule</p>
+                                <p className="font-medium text-slate-900">{profile.matricule}</p>
+                            </div>
+                            <div className="bg-slate-50 rounded-lg p-4">
+                                <p className="text-sm text-slate-500 mb-1">Disponibilité</p>
+                                <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                                    profile.disponible ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                }`}>
+                                    {profile.disponible ? 'Disponible' : 'Non disponible'}
+                                </span>
+                            </div>
+                            <div className="bg-slate-50 rounded-lg p-4">
+                                <p className="text-sm text-slate-500 mb-1">Type</p>
+                                <p className="font-medium text-slate-900">{profile.type_collaborateur}</p>
+                            </div>
+                            <div className="bg-slate-50 rounded-lg p-4 md:col-span-2">
+                                <p className="text-sm text-slate-500 mb-1">Direction</p>
+                                <p className="font-medium text-slate-900">{profile.direction}</p>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="animate-pulse">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {[...Array(5)].map((_, i) => (
+                                    <div key={i} className="bg-slate-200 rounded-lg h-16"></div>
                                 ))}
-                            </tbody>
-                        </table>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Filtres et Recherche */}
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end mb-4">
+                        <div>
+                            <label htmlFor="filterStatus" className="block text-sm font-medium mb-2 text-slate-700">Statut</label>
+                            <select
+                                name="status"
+                                id="filterStatus"
+                                value={filters.status}
+                                onChange={handleFilterChange}
+                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+                            >
+                                <option value="">Tous les statuts</option>
+                                <option value="CREEE">Créée</option>
+                                <option value="EN_COURS">En cours</option>
+                                <option value="TERMINEE">Terminée</option>
+                                <option value="ANNULEE">Annulée</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label htmlFor="filterStartDate" className="block text-sm font-medium mb-2 text-slate-700">Date Début</label>
+                            <input
+                                type="date"
+                                name="startDate"
+                                id="filterStartDate"
+                                value={filters.startDate ? moment(filters.startDate).format('YYYY-MM-DD') : ''}
+                                onChange={(e) => setFilters(prev => ({ 
+                                    ...prev, 
+                                    startDate: e.target.value ? moment(e.target.value).format('YYYY-MM-DDTHH:mm:ss') + 'Z' : '' 
+                                }))}
+                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+                            />
+                        </div>
+                        <div>
+                            <label htmlFor="filterEndDate" className="block text-sm font-medium mb-2 text-slate-700">Date Fin</label>
+                            <input
+                                type="date"
+                                name="endDate"
+                                id="filterEndDate"
+                                value={filters.endDate ? moment(filters.endDate).format('YYYY-MM-DD') : ''}
+                                onChange={(e) => setFilters(prev => ({ 
+                                    ...prev, 
+                                    endDate: e.target.value ? moment(e.target.value).format('YYYY-MM-DDTHH:mm:ss') + 'Z' : '' 
+                                }))}
+                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+                            />
+                        </div>
+                        <div className="flex gap-2">
+                            <button 
+                                onClick={applyFilters} 
+                                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2 flex-1"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                                </svg>
+                                Filtrer
+                            </button>
+                            <button 
+                                onClick={handleClearFilters} 
+                                className="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
+                            >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
-                ) : (
-                    <p className="text-gray-600">Aucune mission trouvée avec les critères actuels.</p>
-                )}
+
+                    {/* Recherche */}
+                    <div className="flex gap-2">
+                        <input
+                            type="text"
+                            name="search"
+                            placeholder="Rechercher par objet, moyen de transport..."
+                            value={filters.search}
+                            onChange={handleFilterChange}
+                            className="flex-1 px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+                        />
+                        <button
+                            onClick={handleSearch}
+                            className="px-6 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+                        >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            Rechercher
+                        </button>
+                    </div>
+                </div>
+
+                {/* Tableau des Missions */}
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div className="p-6 border-b border-slate-200">
+                        <h2 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                            <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            Mes Missions
+                        </h2>
+                    </div>
+
+                    {missions.length === 0 ? (
+                        <div className="text-center py-16">
+                            <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
+                                <svg className="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                                </svg>
+                            </div>
+                            <p className="text-slate-500">Aucune mission trouvée</p>
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full divide-y divide-slate-200">
+                                <thead className="bg-dark-azure-900 text-white font-bold">
+                                    <tr>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">ID</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Objet</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Date Début</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Date Fin</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Statut</th>
+                                        <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="bg-white divide-y divide-slate-200">
+                                    {missions.map((mission) => (
+                                        <tr key={mission.id} className="hover:bg-slate-50 transition-colors">
+                                            <td className="px-6 py-4 text-sm text-slate-500">{mission.id}</td>
+                                            <td className="px-6 py-4 text-sm font-medium text-slate-900">{mission.objet}</td>
+                                            <td className="px-6 py-4 text-sm text-slate-500">{moment(mission.dateDebut).format('DD/MM/YYYY')}</td>
+                                            <td className="px-6 py-4 text-sm text-slate-500">{moment(mission.dateFin).format('DD/MM/YYYY')}</td>
+                                            <td className="px-6 py-4">
+                                                <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getStatusBadgeColor(mission.statut)}`}>
+                                                    {mission.statut?.replace('_', ' ')}
+                                                </span>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        onClick={() => fetchMissionDetails(mission.id)}
+                                                        className="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-colors"
+                                                        title="Voir les détails"
+                                                    >
+                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                                        </svg>
+                                                    </button>
+                                                    <button
+                                                        onClick={() => fetchMissionAffectation(mission.id)}
+                                                        className="p-2 text-teal-600 hover:text-teal-900 hover:bg-teal-50 rounded-lg transition-colors"
+                                                        title="Voir l'affectation"
+                                                    >
+                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
 
                 {/* Pagination */}
-                {totalMissions > 0 && (
-                    <div className="flex justify-between items-center mt-6">
-                        <p className="text-sm text-gray-700">
-                            Affichage de {((currentPage - 1) * missionsPerPage) + 1} à {Math.min(currentPage * missionsPerPage, totalMissions)} sur {totalMissions} missions
-                        </p>
-                        <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-                            <button
-                                onClick={() => handlePageChange(currentPage - 1)}
-                                disabled={currentPage === 1}
-                                className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50"
-                            >
-                                Précédent
-                            </button>
-                            {[...Array(totalPages)].map((_, i) => (
+                {totalPages > 1 && (
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
                                 <button
-                                    key={i + 1}
-                                    onClick={() => handlePageChange(i + 1)}
-                                    className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
-                                        currentPage === i + 1
-                                            ? 'z-10 bg-indigo-50 border-indigo-500 text-indigo-600'
-                                            : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
-                                    }`}
+                                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                                    disabled={currentPage === 1 || componentLoading}
+                                    className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                                 >
-                                    {i + 1}
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7"></path>
+                                    </svg>
+                                    Précédent
                                 </button>
-                            ))}
-                            <button
-                                onClick={() => handlePageChange(currentPage + 1)}
-                                disabled={currentPage === totalPages}
-                                className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50"
-                            >
-                                Suivant
-                            </button>
-                        </nav>
+                                <span className="text-sm text-slate-600">
+                                    Page {currentPage} sur {totalPages} • {totalMissions} missions
+                                </span>
+                                <button
+                                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                                    disabled={currentPage === totalPages || componentLoading}
+                                    className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                                >
+                                    Suivant
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>
 
-            {/* Mission Detail Modal */}
+            {/* Modal Détails Mission */}
             {selectedMission && (
-                <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center p-4 z-50">
-                    <div className="bg-white p-8 rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto relative">
-                        <h2 className="text-2xl font-bold mb-4 text-gray-800">Détails de la Mission: {selectedMission.objet}</h2>
-                        <button
-                            onClick={() => setSelectedMission(null)}
-                            className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl"
-                        >
-                            &times;
-                        </button>
-                        <div className="space-y-4">
-                            <p><strong>ID:</strong> {selectedMission.id}</p>
-                            <p><strong>Objet:</strong> {selectedMission.objet}</p>
-                            <p><strong>Date Début:</strong> {moment(selectedMission.dateDebut).format('DD/MM/YYYY HH:mm')}</p>
-                            <p><strong>Date Fin:</strong> {moment(selectedMission.dateFin).format('DD/MM/YYYY HH:mm')}</p>
-                            <p><strong>Statut:</strong> {selectedMission.statut}</p>
-                            <p><strong>Moyen de Transport:</strong> {selectedMission.moyenTransport || 'N/A'}</p>
-                            <p><strong>Trajet Prédéfini:</strong> {selectedMission.trajet_predefini || 'N/A'}</p>
-                            <p><strong>Créée le:</strong> {moment(selectedMission.created_at).format('DD/MM/YYYY HH:mm')}</p>
-                            <p><strong>Mise à jour le:</strong> {moment(selectedMission.updated_at).format('DD/MM/YYYY HH:mm')}</p>
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+                        <div className="sticky top-0 bg-white border-b border-slate-200 p-6 flex items-center justify-between">
+                            <h2 className="text-xl font-bold text-slate-800">Détails de la Mission</h2>
+                            <button
+                                onClick={() => setSelectedMission(null)}
+                                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        
+                        <div className="p-6 space-y-6">
+                            {/* Informations principales */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-4">
+                                    <div>
+                                        <h3 className="text-lg font-semibold text-slate-800 mb-3">Informations Générales</h3>
+                                        <div className="space-y-3">
+                                            <div className="bg-slate-50 rounded-lg p-3">
+                                                <p className="text-sm text-slate-500">ID Mission</p>
+                                                <p className="font-medium text-slate-900">{selectedMission.id}</p>
+                                            </div>
+                                            <div className="bg-slate-50 rounded-lg p-3">
+                                                <p className="text-sm text-slate-500">Objet</p>
+                                                <p className="font-medium text-slate-900">{selectedMission.objet}</p>
+                                            </div>
+                                            <div className="bg-slate-50 rounded-lg p-3">
+                                                <p className="text-sm text-slate-500">Statut</p>
+                                                <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getStatusBadgeColor(selectedMission.statut)}`}>
+                                                    {selectedMission.statut?.replace('_', ' ')}
+                                                </span>
+                                            </div>
+                                            <div className="bg-slate-50 rounded-lg p-3">
+                                                <p className="text-sm text-slate-500">Moyen de Transport</p>
+                                                <p className="font-medium text-slate-900">{selectedMission.moyenTransport || 'Non spécifié'}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
 
-                            <h3 className="text-xl font-semibold mt-6 mb-2">Directeur</h3>
-                            <p><strong>Nom:</strong> {selectedMission.directeur.nom} {selectedMission.directeur.prenom}</p>
+                                <div className="space-y-4">
+                                    <div>
+                                        <h3 className="text-lg font-semibold text-slate-800 mb-3">Dates et Horaires</h3>
+                                        <div className="space-y-3">
+                                            <div className="bg-slate-50 rounded-lg p-3">
+                                                <p className="text-sm text-slate-500">Date de Début</p>
+                                                <p className="font-medium text-slate-900">{moment(selectedMission.dateDebut).format('DD/MM/YYYY HH:mm')}</p>
+                                            </div>
+                                            <div className="bg-slate-50 rounded-lg p-3">
+                                                <p className="text-sm text-slate-500">Date de Fin</p>
+                                                <p className="font-medium text-slate-900">{moment(selectedMission.dateFin).format('DD/MM/YYYY HH:mm')}</p>
+                                            </div>
+                                            <div className="bg-slate-50 rounded-lg p-3">
+                                                <p className="text-sm text-slate-500">Créée le</p>
+                                                <p className="font-medium text-slate-900">{moment(selectedMission.created_at).format('DD/MM/YYYY HH:mm')}</p>
+                                            </div>
+                                            <div className="bg-slate-50 rounded-lg p-3">
+                                                <p className="text-sm text-slate-500">Mise à jour le</p>
+                                                <p className="font-medium text-slate-900">{moment(selectedMission.updated_at).format('DD/MM/YYYY HH:mm')}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
 
+                            {/* Directeur */}
+                            <div className="bg-blue-50 rounded-lg p-4">
+                                <h3 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                                    <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                    </svg>
+                                    Directeur
+                                </h3>
+                                <p className="font-medium text-slate-900">{selectedMission.directeur.nom} {selectedMission.directeur.prenom}</p>
+                            </div>
+
+                            {/* Véhicule */}
                             {selectedMission.vehicule && (
-                                <>
-                                    <h3 className="text-xl font-semibold mt-6 mb-2">Véhicule</h3>
-                                    <p><strong>Immatriculation:</strong> {selectedMission.vehicule.immatriculation}</p>
-                                    <p><strong>Marque:</strong> {selectedMission.vehicule.marque}</p>
-                                    <p><strong>Modèle:</strong> {selectedMission.vehicule.modele || 'N/A'}</p>
-                                </>
+                                <div className="bg-emerald-50 rounded-lg p-4">
+                                    <h3 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                                        <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2v0a2 2 0 01-2 2H8a2 2 0 01-2-2v0a2 2 0 01-2-2V9a2 2 0 012-2h2.586a1 1 0 01.707.293l4.414 4.414z"></path>
+                                        </svg>
+                                        Véhicule
+                                    </h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                        <div>
+                                            <p className="text-sm text-slate-500">Immatriculation</p>
+                                            <p className="font-medium text-slate-900">{selectedMission.vehicule.immatriculation}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-slate-500">Marque</p>
+                                            <p className="font-medium text-slate-900">{selectedMission.vehicule.marque}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-slate-500">Modèle</p>
+                                            <p className="font-medium text-slate-900">{selectedMission.vehicule.modele || 'Non spécifié'}</p>
+                                        </div>
+                                    </div>
+                                </div>
                             )}
 
+                            {/* Affectation */}
                             {selectedMission.affectation && (
-                                <>
-                                    <h3 className="text-xl font-semibold mt-6 mb-2">Affectation</h3>
-                                    <p><strong>Déjeuner:</strong> {selectedMission.affectation.dejeuner}</p>
-                                    <p><strong>Dîner:</strong> {selectedMission.affectation.dinner}</p>
-                                    <p><strong>Accouchement:</strong> {selectedMission.affectation.accouchement}</p>
-                                    <p><strong>Montant Calculé:</strong> {parseFloat(selectedMission.affectation.montantCalcule).toFixed(2)} DH</p>
-                                    <p><strong>Créée le:</strong> {moment(selectedMission.affectation.created_at).format('DD/MM/YYYY HH:mm')}</p>
-                                </>
+                                <div className="bg-purple-50 rounded-lg p-4">
+                                    <h3 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                                        <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                        Affectation
+                                    </h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                                        <div>
+                                            <p className="text-sm text-slate-500">Déjeuner</p>
+                                            <p className="font-medium text-slate-900">{selectedMission.affectation.dejeuner}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-slate-500">Dîner</p>
+                                            <p className="font-medium text-slate-900">{selectedMission.affectation.dinner}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-slate-500">Accouchement</p>
+                                            <p className="font-medium text-slate-900">{selectedMission.affectation.accouchement}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-slate-500">Montant Calculé</p>
+                                            <p className="font-medium text-emerald-600">{parseFloat(selectedMission.affectation.montantCalcule).toFixed(2)} DH</p>
+                                        </div>
+                                    </div>
+                                </div>
                             )}
 
-                            <h3 className="text-xl font-semibold mt-6 mb-2">Trajets ({selectedMission.trajets.length})</h3>
-                            {selectedMission.trajets.length > 0 ? (
-                                <ul className="list-disc pl-5 space-y-1">
-                                    {selectedMission.trajets.map(trajet => (
-                                        <li key={trajet.id}>
-                                            {moment(trajet.timestamp).format('DD/MM/YYYY HH:mm:ss')} - Lat: {trajet.latitude}, Lng: {trajet.longitude}, Vitesse: {parseFloat(trajet.vitesse).toFixed(2)} km/h
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <p>Aucun trajet enregistré.</p>
-                            )}
+                            {/* Trajets */}
+                            <div className="bg-slate-50 rounded-lg p-4">
+                                <h3 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                                    <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    </svg>
+                                    Trajets ({selectedMission.trajets.length})
+                                </h3>
+                                {selectedMission.trajets.length > 0 ? (
+                                    <div className="max-h-40 overflow-y-auto space-y-2">
+                                        {selectedMission.trajets.map(trajet => (
+                                            <div key={trajet.id} className="bg-white rounded p-3 text-sm">
+                                                <div className="flex justify-between items-center">
+                                                    <span className="font-medium">{moment(trajet.timestamp).format('DD/MM/YYYY HH:mm:ss')}</span>
+                                                    <span className="text-blue-600 font-medium">{parseFloat(trajet.vitesse).toFixed(2)} km/h</span>
+                                                </div>
+                                                <p className="text-slate-500 mt-1">Lat: {trajet.latitude}, Lng: {trajet.longitude}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-slate-500">Aucun trajet enregistré</p>
+                                )}
+                            </div>
 
-                            <h3 className="text-xl font-semibold mt-6 mb-2">Anomalies ({selectedMission.anomalies.length})</h3>
-                            {selectedMission.anomalies.length > 0 ? (
-                                <ul className="list-disc pl-5 space-y-1">
-                                    {selectedMission.anomalies.map(anomaly => (
-                                        <li key={anomaly.id}>
-                                            <strong>{anomaly.type}</strong>: {anomaly.description || 'N/A'} (Détectée le: {moment(anomaly.dateDetection).format('DD/MM/YYYY HH:mm')})
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <p>Aucune anomalie détectée.</p>
-                            )}
+                            {/* Anomalies */}
+                            <div className="bg-red-50 rounded-lg p-4">
+                                <h3 className="text-lg font-semibold text-slate-800 mb-3 flex items-center gap-2">
+                                    <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                    </svg>
+                                    Anomalies ({selectedMission.anomalies.length})
+                                </h3>
+                                {selectedMission.anomalies.length > 0 ? (
+                                    <div className="space-y-2">
+                                        {selectedMission.anomalies.map(anomaly => (
+                                            <div key={anomaly.id} className="bg-white rounded p-3">
+                                                <div className="flex justify-between items-start">
+                                                    <div>
+                                                        <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">
+                                                            {anomaly.type}
+                                                        </span>
+                                                        <p className="text-sm text-slate-600 mt-1">{anomaly.description || 'Aucune description'}</p>
+                                                    </div>
+                                                    <span className="text-xs text-slate-400">{moment(anomaly.dateDetection).format('DD/MM/YYYY HH:mm')}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-slate-500">Aucune anomalie détectée</p>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* Affectation Detail Modal */}
+            {/* Modal Affectation */}
             {selectedMissionAffectation && (
-                <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center p-4 z-50">
-                    <div className="bg-white p-8 rounded-lg shadow-xl w-full max-w-xl relative">
-                        <h2 className="text-2xl font-bold mb-4 text-gray-800">Détails de l'Affectation</h2>
-                        <button
-                            onClick={() => setSelectedMissionAffectation(null)}
-                            className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl"
-                        >
-                            &times;
-                        </button>
-                        <div className="space-y-4">
-                            <p><strong>ID Affectation:</strong> {selectedMissionAffectation.id}</p>
-                            <p><strong>Déjeuner:</strong> {selectedMissionAffectation.dejeuner}</p>
-                            <p><strong>Dîner:</strong> {selectedMissionAffectation.dinner}</p>
-                            <p><strong>Accouchement:</strong> {selectedMissionAffectation.accouchement}</p>
-                            <p><strong>Montant Calculé:</strong> {parseFloat(selectedMissionAffectation.montantCalcule).toFixed(2)} DH</p>
-                            <p><strong>Créée le:</strong> {moment(selectedMissionAffectation.created_at).format('DD/MM/YYYY HH:mm')}</p>
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl">
+                        <div className="border-b border-slate-200 p-6 flex items-center justify-between">
+                            <h2 className="text-xl font-bold text-slate-800">Détails de l'Affectation</h2>
+                            <button
+                                onClick={() => setSelectedMissionAffectation(null)}
+                                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                            >
+                                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                        
+                        <div className="p-6 space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="bg-slate-50 rounded-lg p-4">
+                                    <p className="text-sm text-slate-500 mb-1">ID Affectation</p>
+                                    <p className="font-medium text-slate-900">{selectedMissionAffectation.id}</p>
+                                </div>
+                                <div className="bg-slate-50 rounded-lg p-4">
+                                    <p className="text-sm text-slate-500 mb-1">Montant Calculé</p>
+                                    <p className="font-medium text-emerald-600 text-lg">{parseFloat(selectedMissionAffectation.montantCalcule).toFixed(2)} DH</p>
+                                </div>
+                                <div className="bg-slate-50 rounded-lg p-4">
+                                    <p className="text-sm text-slate-500 mb-1">Déjeuner</p>
+                                    <p className="font-medium text-slate-900">{selectedMissionAffectation.dejeuner}</p>
+                                </div>
+                                <div className="bg-slate-50 rounded-lg p-4">
+                                    <p className="text-sm text-slate-500 mb-1">Dîner</p>
+                                    <p className="font-medium text-slate-900">{selectedMissionAffectation.dinner}</p>
+                                </div>
+                                <div className="bg-slate-50 rounded-lg p-4">
+                                    <p className="text-sm text-slate-500 mb-1">Accouchement</p>
+                                    <p className="font-medium text-slate-900">{selectedMissionAffectation.accouchement}</p>
+                                </div>
+                                <div className="bg-slate-50 rounded-lg p-4">
+                                    <p className="text-sm text-slate-500 mb-1">Créée le</p>
+                                    <p className="font-medium text-slate-900">{moment(selectedMissionAffectation.created_at).format('DD/MM/YYYY HH:mm')}</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -1,10 +1,8 @@
 // src/components/missions/MissionDetails.jsx
-
 import React, { useState, useEffect } from 'react';
-import { Modal, Button, Spinner, Badge } from 'react-bootstrap'; // Import Modal, Button, Spinner, Badge
-import { Users } from 'lucide-react';
+import { Users, X, Calendar, MapPin, Car, User } from 'lucide-react';
 import ApiService from '../../api/apiService';
-import { StatusColors, MissionStatus } from '../../constants'; // Import StatusColors and MissionStatus
+import { StatusColors, MissionStatus } from '../../constants';
 
 const MissionDetails = ({ mission, onClose }) => {
   const [collaborators, setCollaborators] = useState([]);
@@ -31,7 +29,7 @@ const MissionDetails = ({ mission, onClose }) => {
     };
 
     fetchCollaborators();
-  }, [mission?.id]); // Re-fetch when mission ID changes
+  }, [mission?.id]);
 
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
@@ -49,117 +47,172 @@ const MissionDetails = ({ mission, onClose }) => {
     }
   };
 
-  // Helper to map status to Bootstrap variant for Badge
-  const getStatusVariant = (status) => {
+  const getStatusBadgeColor = (status) => {
     switch (status) {
       case MissionStatus.CREEE:
-        return 'primary';
+        return 'bg-blue-100 text-blue-800';
       case MissionStatus.EN_COURS:
-        return 'warning';
+        return 'bg-amber-100 text-amber-800';
       case MissionStatus.TERMINEE:
-        return 'success';
+        return 'bg-emerald-100 text-emerald-800';
       case MissionStatus.ANNULEE:
-        return 'danger';
+        return 'bg-red-100 text-red-800';
       default:
-        return 'secondary';
+        return 'bg-slate-100 text-slate-800';
     }
   };
 
-  // MissionDetails is now rendered conditionally inside MissionsList.jsx
-  // So, if !mission, it won't be rendered. No need for the 'if (!mission) return null;' check here.
-
   return (
-    <Modal show={true} onHide={onClose} centered size="lg"> {/* show=true makes it visible, onHide for closing */}
-      <Modal.Header closeButton> {/* closeButton adds the X icon */}
-        <Modal.Title className="h5 fw-semibold text-dark">Détails de la Mission</Modal.Title>
-      </Modal.Header>
-      <Modal.Body className="p-4"> {/* Equivalent to p-6 but Bootstrap usually uses less aggressive padding */}
-        <div className="mb-4"> {/* space-y-6 is converted to mb-4 */}
-          <h4 className="text-uppercase text-secondary fs-6 fw-medium mb-2"> {/* text-sm, font-medium, text-gray-500, uppercase, tracking-wide */}
-            Informations générales
-          </h4>
-          <div className="bg-light p-3 rounded space-y-3"> {/* bg-gray-50 p-4 rounded-lg space-y-3 */}
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-slate-50">
+          <h2 className="text-2xl font-bold text-slate-800">Détails de la Mission</h2>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-slate-200 rounded-lg transition-colors"
+          >
+            <X className="w-6 h-6 text-slate-600" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
+          <div className="space-y-8">
+            {/* Informations générales */}
             <div>
-              <span className="fw-medium text-dark">Objet:</span> {/* font-medium text-gray-700 */}
-              <p className="text-dark mt-1 mb-0">{mission.objet}</p> {/* text-gray-900 mt-1 */}
-            </div>
-            <div className="row g-3"> {/* grid grid-cols-2 gap-4 converted to Bootstrap Grid */}
-              <div className="col-md-6"> {/* Equivalent to first column */}
-                <span className="fw-medium text-dark">Date de début:</span>
-                <p className="text-dark mb-0">{formatDate(mission.dateDebut)}</p>
-              </div>
-              <div className="col-md-6"> {/* Equivalent to second column */}
-                <span className="fw-medium text-dark">Date de fin:</span>
-                <p className="text-dark mb-0">{formatDate(mission.dateFin)}</p>
-              </div>
-            </div>
-            <div className="row g-3">
-              <div className="col-md-6">
-                <span className="fw-medium text-dark">Statut:</span>
-                <Badge bg={getStatusVariant(mission.statut)} className="d-block mt-1"> {/* d-block makes it block level, mt-1 for margin-top */}
-                  {mission.statut || 'N/A'}
-                </Badge>
-              </div>
-              {mission.moyenTransport && (
-                <div className="col-md-6">
-                  <span className="fw-medium text-dark">Transport:</span>
-                  <p className="text-dark mb-0">{mission.moyenTransport}</p>
+              <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                <MapPin className="w-5 h-5 text-blue-600" />
+                Informations générales
+              </h3>
+              <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 space-y-6">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Objet de la mission</label>
+                  <p className="text-slate-900 bg-white p-3 rounded-lg border border-slate-200">{mission.objet}</p>
                 </div>
-              )}
-            </div>
-            <div>
-              <span className="fw-medium text-dark">ID Directeur:</span>
-              <p className="text-dark mt-1 mb-0">{mission.directeur_id}</p>
-            </div>
-            {mission.vehicule_id && (
-              <div>
-                <span className="fw-medium text-dark">ID Véhicule:</span>
-                <p className="text-dark mt-1 mb-0">{mission.vehicule_id}</p>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
+                      <Calendar className="w-4 h-4" />
+                      Date de début
+                    </label>
+                    <p className="text-slate-900 bg-white p-3 rounded-lg border border-slate-200">
+                      {formatDate(mission.dateDebut)}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
+                      <Calendar className="w-4 h-4" />
+                      Date de fin
+                    </label>
+                    <p className="text-slate-900 bg-white p-3 rounded-lg border border-slate-200">
+                      {formatDate(mission.dateFin)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">Statut</label>
+                    <span className={`inline-flex px-3 py-2 text-sm font-medium rounded-lg ${getStatusBadgeColor(mission.statut)}`}>
+                      {mission.statut || 'N/A'}
+                    </span>
+                  </div>
+                  {mission.moyenTransport && (
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
+                        <Car className="w-4 h-4" />
+                        Moyen de transport
+                      </label>
+                      <p className="text-slate-900 bg-white p-3 rounded-lg border border-slate-200">
+                        {mission.moyenTransport}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
+                      <User className="w-4 h-4" />
+                      ID Directeur
+                    </label>
+                    <p className="text-slate-900 bg-white p-3 rounded-lg border border-slate-200">
+                      {mission.directeur_id}
+                    </p>
+                  </div>
+                  {mission.vehicule_id && (
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
+                        <Car className="w-4 h-4" />
+                        ID Véhicule
+                      </label>
+                      <p className="text-slate-900 bg-white p-3 rounded-lg border border-slate-200">
+                        {mission.vehicule_id}
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
+
+            {/* Collaborateurs affectés */}
+            <div>
+              <h3 className="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                <Users className="w-5 h-5 text-emerald-600" />
+                Collaborateurs affectés
+              </h3>
+              <div className="bg-slate-50 p-6 rounded-xl border border-slate-200">
+                {loading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-2 border-slate-200 border-t-blue-600 mr-3"></div>
+                    <p className="text-slate-600">Chargement des collaborateurs...</p>
+                  </div>
+                ) : error ? (
+                  <div className="text-center py-8">
+                    <div className="w-12 h-12 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+                      <X className="w-6 h-6 text-red-600" />
+                    </div>
+                    <p className="text-red-600 font-medium">{error}</p>
+                  </div>
+                ) : collaborators.length > 0 ? (
+                  <div className="space-y-3">
+                    {collaborators.map((affectation) => (
+                      <div key={affectation.collaborateur_id} className="bg-white p-4 rounded-lg border border-slate-200 flex items-center justify-between hover:shadow-sm transition-shadow">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-emerald-100 rounded-full flex items-center justify-center">
+                            <Users className="w-5 h-5 text-emerald-600" />
+                          </div>
+                          <div>
+                            <p className="font-medium text-slate-900">
+                              Collaborateur #{affectation.collaborateur_id}
+                            </p>
+                            {affectation.montantCalcule !== undefined && (
+                              <p className="text-sm text-slate-600">
+                                Montant calculé: {affectation.montantCalcule}€
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <div className="w-12 h-12 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
+                      <Users className="w-6 h-6 text-slate-400" />
+                    </div>
+                    <p className="text-slate-500">Aucun collaborateur affecté à cette mission</p>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
-        <div>
-          <h4 className="text-uppercase text-secondary fs-6 fw-medium mb-2">
-            Collaborateurs affectés
-          </h4>
-          <div className="bg-light p-3 rounded">
-            {loading ? (
-              <div className="d-flex justify-content-center align-items-center py-3"> {/* Centering spinner */}
-                <Spinner animation="border" size="sm" role="status">
-                  <span className="visually-hidden">Chargement...</span>
-                </Spinner>
-                <p className="ms-2 text-muted mb-0">Chargement des collaborateurs...</p>
-              </div>
-            ) : error ? (
-              <p className="text-danger">{error}</p>
-            ) : collaborators.length > 0 ? (
-              <div className="space-y-2"> {/* Keep space-y-2 or convert to mb-2 on children */}
-                {collaborators.map((affectation) => (
-                  <div key={affectation.collaborateur_id} className="d-flex align-items-center gap-2 small">
-                    <Users className="w-4 h-4 text-muted" /> {/* text-gray-400 becomes text-muted */}
-                    <span>ID Collaborateur: {affectation.collaborateur_id}</span>
-                    {affectation.montantCalcule !== undefined && (
-                      <span className="text-muted"> {/* text-gray-500 becomes text-muted */}
-                        (Montant: {affectation.montantCalcule}€)
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-muted">Aucun collaborateur affecté</p>
-            )}
-          </div>
-        </div>
-      </Modal.Body>
-      <Modal.Footer>
-        <Button variant="light" className="w-100" onClick={onClose}> {/* w-100 for full width */}
-          Fermer
-        </Button>
-      </Modal.Footer>
-    </Modal>
+      </div>
+    </div>
   );
 };
 

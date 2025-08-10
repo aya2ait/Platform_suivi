@@ -9,68 +9,12 @@ from decimal import Decimal
 
 class DirectionBase(BaseModel):
     nom: str = Field(..., min_length=1, max_length=100, description="Nom de la direction")
-    montantInitial: Decimal = Field(default=Decimal("0.00"), ge=0, description="Montant initial du budget")
-    montantConsomme: Decimal = Field(default=Decimal("0.00"), ge=0, description="Montant consommé")
-    mois: int = Field(..., ge=1, le=12, description="Mois (format numérique: 1-12)") # Type int, range 1-12
-    annee: int = Field(..., ge=2020, le=2030, description="Année")
-
-    # Le validateur 'mois' a été supprimé ici car le type int et les contraintes ge/le suffisent.
-    # Si 'mois' vient d'une source externe qui peut être une chaîne de caractères,
-    # une conversion devrait se faire avant d'atteindre ce modèle ou via un validateur 'before' si nécessaire.
-
-    @field_validator('montantConsomme')
-    def validate_montant_consomme(cls, v, info):
-        # Utilisation de v is not None et info.data.get pour éviter les erreurs si les champs sont None ou absents
-        if 'montantInitial' in info.data and v is not None and info.data['montantInitial'] is not None:
-            if v > info.data['montantInitial']:
-                raise ValueError('Le montant consommé ne peut pas dépasser le montant initial')
-        return v
 
 class DirectionCreate(DirectionBase):
     pass
 
 class DirectionUpdate(BaseModel):
     nom: Optional[str] = Field(None, min_length=1, max_length=100)
-    montantInitial: Optional[Decimal] = Field(None, ge=0)
-    montantConsomme: Optional[Decimal] = Field(None, ge=0)
-    # Reste Optional[int] car le validateur 'before' gère la conversion
-    mois: Optional[int] = Field(None, ge=1, le=12)
-    annee: Optional[int] = Field(None, ge=2020, le=2030)
-
-    # Ce validateur est conservé car il gère la conversion des noms de mois/chaînes numériques en int.
-    # Il est appelé 'before' la validation normale de Pydantic.
-    @field_validator('mois', mode='before')
-    def convert_month_name_to_int(cls, v):
-        if v is None:
-            return None # Permet aux champs optionnels de rester None
-        if isinstance(v, str):
-            month_map = {
-                'janvier': 1, 'février': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6,
-                'juillet': 7, 'août': 8, 'septembre': 9, 'octobre': 10, 'novembre': 11, 'décembre': 12
-            }
-            v_lower = v.lower()
-            if v_lower in month_map:
-                return month_map[v_lower]
-            # Gère les chaînes numériques comme "07" ou "7"
-            if v.isdigit():
-                num_v = int(v)
-                if 1 <= num_v <= 12:
-                    return num_v
-            raise ValueError("Mois invalide. Doit être un nom de mois, un nombre entre 1 et 12, ou une chaîne numérique.")
-        # Si c'est déjà un int, le laisser passer pour la validation Pydantic normale (ge/le)
-        if isinstance(v, int):
-            return v
-        raise ValueError("Type de mois invalide. Doit être un nombre entier ou une chaîne de caractères valide.")
-
-
-    @field_validator('montantConsomme')
-    def validate_montant_consomme_update(cls, v, info):
-        # Utilisation de v is not None et info.data.get pour éviter les erreurs si les champs sont None ou absents
-        if 'montantInitial' in info.data and v is not None and info.data['montantInitial'] is not None:
-            if v > info.data['montantInitial']:
-                raise ValueError('Le montant consommé ne peut pas dépasser le montant initial')
-        return v
-
 
 class DirectionResponse(DirectionBase):
     id: int
@@ -85,7 +29,21 @@ class DirectionWithStats(DirectionResponse):
     nombre_directeurs: int = 0
     nombre_collaborateurs: int = 0
     nombre_missions: int = 0
+    budget_total_alloue: Decimal = Decimal("0.00")
+    budget_total_consomme: Decimal = Decimal("0.00")
     budget_restant: Decimal = Decimal("0.00")
+
+class DirectionFilter(BaseModel):
+    """Filtres pour la recherche des directions"""
+    nom: Optional[str] = None
+
+class DirectionListResponse(BaseModel):
+    """Réponse pour la liste paginée des directions"""
+    items: List[DirectionWithStats]
+    total: int
+    page: int
+    size: int
+    pages: int
 
 # ====================================================================
 # Schémas pour Utilisateur CRUD

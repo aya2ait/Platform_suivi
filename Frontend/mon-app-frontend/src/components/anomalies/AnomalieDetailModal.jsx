@@ -31,15 +31,15 @@ const AnomalieDetailModal = ({
 
   if (!showModal || !anomalie) return null;
 
-  // Helper functions for styling and formatting (can be passed from parent or duplicated if small)
+  // Helper functions for styling and formatting
   const getStatutColor = (statut) => {
     switch (statut) {
       case 'NOUVELLE': return 'bg-blue-100 text-blue-800';
       case 'VUE': return 'bg-yellow-100 text-yellow-800';
       case 'EN_COURS': return 'bg-orange-100 text-orange-800';
-      case 'RESOLUE': return 'bg-green-100 text-green-800';
-      case 'IGNOREE': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'RESOLUE': return 'bg-emerald-100 text-emerald-800';
+      case 'IGNOREE': return 'bg-slate-100 text-slate-800';
+      default: return 'bg-slate-100 text-slate-800';
     }
   };
 
@@ -48,8 +48,8 @@ const AnomalieDetailModal = ({
       case 'CRITIQUE': return 'bg-red-100 text-red-800';
       case 'HAUTE': return 'bg-orange-100 text-orange-800';
       case 'MOYENNE': return 'bg-yellow-100 text-yellow-800';
-      case 'BASSE': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'BASSE': return 'bg-emerald-100 text-emerald-800';
+      default: return 'bg-slate-100 text-slate-800';
     }
   };
 
@@ -84,166 +84,214 @@ const AnomalieDetailModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-500 bg-opacity-75 flex justify-center items-center">
-      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full p-6"> {/* Increased max-w for better layout */}
-        <div className="flex justify-between items-center border-b pb-3 mb-4">
-          <h3 className="text-lg font-semibold text-gray-900">Détail de l'Anomalie #{anomalie.id}</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
-          >
-            <CloseCircleIcon className="w-6 h-6" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"> {/* Use grid for better layout */}
-          <div>
-            <p className="text-sm font-medium text-gray-500">Type</p>
-            <p className="text-base text-gray-900">
-              {typesList.find(t => t.value === anomalie.type)?.label || anomalie.type}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-sm font-medium text-gray-500">Statut</p>
-            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatutColor(anomalie.statut)}`}>
-              {statutsList.find(s => s.value === anomalie.statut)?.label || anomalie.statut}
-            </span>
-          </div>
-
-          <div>
-            <p className="text-sm font-medium text-gray-500">Priorité</p>
-            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getPrioriteColor(anomalie.priorite)}`}>
-              {prioritesList.find(p => p.value === anomalie.priorite)?.label || anomalie.priorite}
-            </span>
-          </div>
-
-          <div>
-            <p className="text-sm font-medium text-gray-500">Date de Détection</p>
-            <p className="text-base text-gray-900">{formatDate(anomalie.dateDetection)}</p>
-          </div>
-
-          {anomalie.date_vue && (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900 bg-opacity-50 flex justify-center items-start pt-4 px-4">
+      <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full border border-slate-200 max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="p-6 border-b border-slate-200 bg-slate-50 rounded-t-xl">
+          <div className="flex justify-between items-center">
             <div>
-              <p className="text-sm font-medium text-gray-500">Date de Vue</p>
-              <p className="text-base text-gray-900">{formatDate(anomalie.date_vue)}</p>
+              <h3 className="text-xl font-semibold text-slate-800">Détail de l'Anomalie</h3>
+              <p className="text-sm text-slate-600 mt-1">ID: #{anomalie.id}</p>
             </div>
-          )}
-
-          {anomalie.date_resolution && (
-            <div>
-              <p className="text-sm font-medium text-gray-500">Date de Résolution</p>
-              <p className="text-base text-gray-900">{formatDate(anomalie.date_resolution)}</p>
-            </div>
-          )}
-        </div>
-
-        <div className="mb-6">
-          <p className="text-sm font-medium text-gray-500">Description</p>
-          <p className="text-base text-gray-900 bg-gray-50 p-3 rounded-md">{anomalie.description}</p>
-        </div>
-
-        {anomalie.mission_rel && (
-          <div className="mb-6 border-t pt-4">
-            <p className="text-sm font-medium text-gray-500">Mission Associée</p>
-            <p className="text-base text-gray-900">
-              ID: {anomalie.mission_rel.id} - Objet: {anomalie.mission_rel.objet}
-            </p>
-            <p className="text-sm text-gray-700">
-              Du {formatDate(anomalie.mission_rel.dateDebut)} au {formatDate(anomalie.mission_rel.dateFin)}
-            </p>
+            <button
+              onClick={onClose}
+              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              title="Fermer"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
           </div>
-        )}
-
-        {/* Commentaire Directeur Section */}
-        <div className="mb-6 border-t pt-4">
-          <p className="text-sm font-medium text-gray-500">Commentaire Directeur Actuel</p>
-          <p className="text-base text-gray-900 bg-gray-50 p-3 rounded-md">
-            {anomalie.commentaire_directeur || 'Aucun commentaire.'}
-          </p>
-          {hasPermission('anomalie:update') && (
-            <div className="mt-4">
-              <label htmlFor="new-comment" className="block text-sm font-medium text-gray-700">Ajouter un nouveau commentaire</label>
-              <textarea
-                id="new-comment"
-                rows="3"
-                className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md p-2"
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Entrez votre commentaire ici..."
-              ></textarea>
-              <button
-                onClick={handleCommentSubmit}
-                className="mt-2 inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-              >
-                <MessageSquare className="mr-2 h-4 w-4" /> Ajouter Commentaire
-              </button>
-            </div>
-          )}
         </div>
 
-        {/* Actions Section */}
-        {hasPermission('anomalie:update') && (
-          <div className="mt-6 border-t pt-4">
-            <h4 className="text-md font-semibold text-gray-800 mb-3">Actions sur l'Anomalie</h4>
-            <div className="flex flex-wrap gap-3">
-              {anomalie.statut === 'NOUVELLE' && (
-                <button
-                  onClick={() => onMarkViewed(anomalie.id, 'marquer_vue')}
-                  className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                >
-                  <Eye className="mr-2 h-5 w-5" /> Marquer comme Vue
-                </button>
-              )}
-              {anomalie.statut !== 'RESOLUE' && anomalie.statut !== 'IGNOREE' && (
-                <button
-                  onClick={() => onResolve(anomalie.id, 'resoudre')}
-                  className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-                >
-                  <CheckCircle className="mr-2 h-5 w-5" /> Résoudre
-                </button>
-              )}
-              {anomalie.statut !== 'RESOLUE' && anomalie.statut !== 'IGNOREE' && (
-                <button
-                  onClick={() => onIgnore(anomalie.id, 'ignorer')}
-                  className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-gray-600 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
-                >
-                  <CloseCircleIcon className="mr-2 h-5 w-5" /> Ignorer
-                </button>
+        {/* Content */}
+        <div className="p-6 space-y-6">
+          {/* Informations générales */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h4 className="text-lg font-semibold text-slate-800 mb-4">Informations Générales</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
+                <p className="text-sm text-slate-900 bg-slate-50 px-3 py-2 rounded-lg">
+                  {typesList.find(t => t.value === anomalie.type)?.label || anomalie.type}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Statut</label>
+                <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getStatutColor(anomalie.statut)}`}>
+                  {statutsList.find(s => s.value === anomalie.statut)?.label || anomalie.statut}
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Priorité</label>
+                <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getPrioriteColor(anomalie.priorite)}`}>
+                  {prioritesList.find(p => p.value === anomalie.priorite)?.label || anomalie.priorite}
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Date de Détection</label>
+                <p className="text-sm text-slate-900 bg-slate-50 px-3 py-2 rounded-lg">{formatDate(anomalie.dateDetection)}</p>
+              </div>
+
+              {anomalie.date_vue && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Date de Vue</label>
+                  <p className="text-sm text-slate-900 bg-slate-50 px-3 py-2 rounded-lg">{formatDate(anomalie.date_vue)}</p>
+                </div>
               )}
 
-              {/* Priority Change */}
-              <div className="flex items-center space-x-2">
-                <label htmlFor="priorite-select" className="text-sm font-medium text-gray-700">Changer Priorité:</label>
-                <select
-                  id="priorite-select"
-                  className="mt-1 block pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
-                  value={selectedNewPriorite}
-                  onChange={(e) => setSelectedNewPriorite(e.target.value)}
-                >
-                  {prioritesList.map(p => (
-                    <option key={p.value} value={p.value}>{p.label}</option>
-                  ))}
-                </select>
-                <button
-                  onClick={handlePrioriteChange}
-                  disabled={selectedNewPriorite === anomalie.priorite}
-                  className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md shadow-sm text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <TrendingUp className="mr-2 h-4 w-4" /> Appliquer
-                </button>
+              {anomalie.date_resolution && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Date de Résolution</label>
+                  <p className="text-sm text-slate-900 bg-slate-50 px-3 py-2 rounded-lg">{formatDate(anomalie.date_resolution)}</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Description */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h4 className="text-lg font-semibold text-slate-800 mb-4">Description</h4>
+            <div className="bg-slate-50 p-4 rounded-lg">
+              <p className="text-sm text-slate-700 leading-relaxed">{anomalie.description}</p>
+            </div>
+          </div>
+
+          {/* Mission Associée */}
+          {anomalie.mission_rel && (
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+              <h4 className="text-lg font-semibold text-slate-800 mb-4">Mission Associée</h4>
+              <div className="bg-slate-50 p-4 rounded-lg space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-slate-700">ID:</span>
+                  <span className="text-sm text-slate-900">{anomalie.mission_rel.id}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-slate-700">Objet:</span>
+                  <span className="text-sm text-slate-900">{anomalie.mission_rel.objet}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-slate-700">Période:</span>
+                  <span className="text-sm text-slate-900">
+                    Du {formatDate(anomalie.mission_rel.dateDebut)} au {formatDate(anomalie.mission_rel.dateFin)}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div className="mt-6 flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-          >
-            Fermer
-          </button>
+          {/* Commentaires */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <h4 className="text-lg font-semibold text-slate-800 mb-4">Commentaire Directeur</h4>
+            <div className="bg-slate-50 p-4 rounded-lg mb-4">
+              <p className="text-sm text-slate-700 leading-relaxed">
+                {anomalie.commentaire_directeur || 'Aucun commentaire.'}
+              </p>
+            </div>
+            
+            {hasPermission('anomalie:update') && (
+              <div>
+                <label htmlFor="new-comment" className="block text-sm font-medium text-slate-700 mb-2">
+                  Ajouter un nouveau commentaire
+                </label>
+                <textarea
+                  id="new-comment"
+                  rows="3"
+                  className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  placeholder="Entrez votre commentaire ici..."
+                ></textarea>
+                <button
+                  onClick={handleCommentSubmit}
+                  className="mt-3 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  Ajouter Commentaire
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Actions */}
+          {hasPermission('anomalie:update') && (
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+              <h4 className="text-lg font-semibold text-slate-800 mb-4">Actions sur l'Anomalie</h4>
+              
+              {/* Boutons d'action */}
+              <div className="flex flex-wrap gap-3 mb-6">
+                {anomalie.statut === 'NOUVELLE' && (
+                  <button
+                    onClick={() => onMarkViewed(anomalie.id, 'marquer_vue')}
+                    className="px-4 py-2.5 border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 font-medium rounded-lg transition-colors flex items-center gap-2"
+                  >
+                    <Eye className="w-4 h-4" />
+                    Marquer comme Vue
+                  </button>
+                )}
+                {anomalie.statut !== 'RESOLUE' && anomalie.statut !== 'IGNOREE' && (
+                  <>
+                    <button
+                      onClick={() => onResolve(anomalie.id, 'resoudre')}
+                      className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+                    >
+                      <CheckCircle className="w-4 h-4" />
+                      Résoudre
+                    </button>
+                    <button
+                      onClick={() => onIgnore(anomalie.id, 'ignorer')}
+                      className="px-4 py-2.5 bg-slate-600 hover:bg-slate-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+                    >
+                      <CloseCircleIcon className="w-4 h-4" />
+                      Ignorer
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Changement de priorité */}
+              <div className="bg-slate-50 p-4 rounded-lg">
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Changer la Priorité
+                </label>
+                <div className="flex items-center gap-3">
+                  <select
+                    className="px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+                    value={selectedNewPriorite}
+                    onChange={(e) => setSelectedNewPriorite(e.target.value)}
+                  >
+                    {prioritesList.map(p => (
+                      <option key={p.value} value={p.value}>{p.label}</option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={handlePrioriteChange}
+                    disabled={selectedNewPriorite === anomalie.priorite}
+                    className="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <TrendingUp className="w-4 h-4" />
+                    Appliquer
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="p-6 border-t border-slate-200 bg-slate-50 rounded-b-xl">
+          <div className="flex justify-end">
+            <button
+              onClick={onClose}
+              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
+            >
+              Fermer
+            </button>
+          </div>
         </div>
       </div>
     </div>

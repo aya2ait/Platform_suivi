@@ -221,152 +221,166 @@ const TauxIndemniteManager = () => {
     }
   }, [success, error]);
 
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+      <div className="flex flex-col items-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100">
+        <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-blue-600 mb-4"></div>
+        <p className="text-lg font-medium text-slate-700">Chargement...</p>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="max-w-7xl mx-auto p-6 bg-white">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          Gestion des Taux d'Indemnité
-        </h1>
-        <p className="text-gray-600">
-          Gérez les taux d'indemnité pour les différents types de collaborateurs
-        </p>
-      </div>
-
-      {/* Messages d'alerte */}
-      {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center">
-          <AlertCircle className="mr-2 h-5 w-5" />
-          {error}
+    <div className="min-h-screen bg-slate-50 p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-slate-800 mb-2">Gestion des Taux d'Indemnité</h1>
+          <p className="text-slate-600">Gérez les taux d'indemnité pour les différents types de collaborateurs</p>
         </div>
-      )}
 
-      {success && (
-        <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg flex items-center">
-          <Check className="mr-2 h-5 w-5" />
-          {success}
-        </div>
-      )}
-
-      {/* Barre d'outils */}
-      <div className="mb-6 flex flex-col sm:flex-row gap-4 justify-between">
-        <div className="flex flex-col sm:flex-row gap-4 flex-1">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Rechercher..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
+        {/* Messages d'alerte */}
+        {error && (
+          <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md mx-auto">
+            <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+              <AlertCircle className="w-8 h-8 text-red-600" />
+            </div>
+            <h3 className="text-xl font-semibold mb-2 text-slate-800">Erreur</h3>
+            <p className="text-slate-600">{error}</p>
           </div>
-          
-          <select
-            value={filterTypeCollaborateur}
-            onChange={(e) => {
-              setFilterTypeCollaborateur(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          >
-            <option value="">Tous les types</option>
-            {typesCollaborateurs.map(type => (
-              <option key={type.id} value={type.id}>
-                {type.nom}
-              </option>
-            ))}
-          </select>
+        )}
+
+        {success && (
+          <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md mx-auto">
+            <div className="w-16 h-16 mx-auto mb-4 bg-green-100 rounded-full flex items-center justify-center">
+              <Check className="w-8 h-8 text-green-600" />
+            </div>
+            <h3 className="text-xl font-semibold mb-2 text-slate-800">Succès</h3>
+            <p className="text-slate-600">{success}</p>
+          </div>
+        )}
+
+        {/* Filtres */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+              <label htmlFor="searchTerm" className="block text-sm font-medium mb-2 text-slate-700">Recherche</label>
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  id="searchTerm"
+                  placeholder="Rechercher..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+                />
+              </div>
+            </div>
+            
+            <div>
+              <label htmlFor="filterType" className="block text-sm font-medium mb-2 text-slate-700">Type de Collaborateur</label>
+              <select
+                id="filterType"
+                value={filterTypeCollaborateur}
+                onChange={(e) => {
+                  setFilterTypeCollaborateur(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+              >
+                <option value="">Tous les types</option>
+                {typesCollaborateurs.map(type => (
+                  <option key={type.id} value={type.id}>
+                    {type.nom}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <button
+                onClick={() => setShowCreateModal(true)}
+                className="w-full px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+              >
+                <Plus className="h-4 w-4" />
+                Nouveau Taux
+              </button>
+            </div>
+          </div>
         </div>
 
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Nouveau Taux
-        </button>
-      </div>
-
-      {/* Tableau */}
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <p className="mt-2 text-gray-600">Chargement...</p>
-          </div>
-        ) : (
-          <>
+        {/* Tableau */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          {filteredTaux.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
+                <svg className="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                </svg>
+              </div>
+              <p className="text-slate-500">Aucun taux d'indemnité trouvé</p>
+            </div>
+          ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+              <table className="min-w-full divide-y divide-slate-200">
+                <thead className="bg-dark-azure-900 text-white font-bold">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Type de Collaborateur
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Taux Déjeuner (MAD)
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Taux Dîner (MAD)
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Taux Hébergement (MAD)
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Date de Création
-                    </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Actions
-                    </th>
+                    <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Type de Collaborateur</th>
+                    <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Taux Déjeuner (MAD)</th>
+                    <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Taux Dîner (MAD)</th>
+                    <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Taux Hébergement (MAD)</th>
+                    <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Date de Création</th>
+                    <th className="px-6 py-3 text-left text-xs uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="bg-white divide-y divide-slate-200">
                   {filteredTaux.map((taux) => (
-                    <tr key={taux.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900">
+                    <tr key={taux.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-slate-900">
                           {taux.type_collaborateur_nom || 'Non défini'}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-sm text-gray-900">
+                      <td className="px-6 py-4">
+                        <span className="text-sm text-slate-900">
                           {parseFloat(taux.tauxDejeuner).toFixed(2)}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-sm text-gray-900">
+                      <td className="px-6 py-4">
+                        <span className="text-sm text-slate-900">
                           {parseFloat(taux.tauxDinner).toFixed(2)}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-sm text-gray-900">
+                      <td className="px-6 py-4">
+                        <span className="text-sm text-slate-900">
                           {parseFloat(taux.tauxAccouchement).toFixed(2)}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="text-sm text-gray-500">
+                      <td className="px-6 py-4">
+                        <span className="text-sm text-slate-500">
                           {new Date(taux.created_at).toLocaleDateString('fr-FR')}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <div className="flex justify-end gap-2">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
                           <button
                             onClick={() => handleViewDetails(taux)}
-                            className="text-blue-600 hover:text-blue-900 p-1 rounded"
+                            className="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-colors"
                             title="Voir les détails"
                           >
                             <Eye className="h-4 w-4" />
                           </button>
                           <button
                             onClick={() => handleEdit(taux)}
-                            className="text-green-600 hover:text-green-900 p-1 rounded"
+                            className="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-colors"
                             title="Modifier"
                           >
                             <Edit className="h-4 w-4" />
                           </button>
                           <button
                             onClick={() => handleDelete(taux.id)}
-                            className="text-red-600 hover:text-red-900 p-1 rounded"
+                            className="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-colors"
                             title="Supprimer"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -378,362 +392,361 @@ const TauxIndemniteManager = () => {
                 </tbody>
               </table>
             </div>
-
-            {filteredTaux.length === 0 && (
-              <div className="p-8 text-center text-gray-500">
-                Aucun taux d'indemnité trouvé
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="mt-6 flex justify-between items-center">
-          <div className="text-sm text-gray-700">
-            Affichage de {((currentPage - 1) * 10) + 1} à {Math.min(currentPage * 10, totalItems)} sur {totalItems} éléments
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              className="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-            >
-              Précédent
-            </button>
-            <span className="px-4 py-2 text-sm bg-blue-50 border border-blue-200 rounded-lg">
-              Page {currentPage} sur {totalPages}
-            </span>
-            <button
-              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-              disabled={currentPage === totalPages}
-              className="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-            >
-              Suivant
-            </button>
-          </div>
+          )}
         </div>
-      )}
 
-      {/* Modal de création */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold">Créer un Taux d'Indemnité</h2>
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
                 <button
-                  onClick={() => {
-                    setShowCreateModal(false);
-                    resetForm();
-                  }}
-                  className="text-gray-400 hover:text-gray-600"
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                 >
-                  <X className="h-6 w-6" />
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7"></path>
+                  </svg>
+                  Précédent
+                </button>
+                <span className="text-sm text-slate-600">
+                  Page {currentPage} sur {totalPages} • {totalItems} éléments
+                </span>
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                >
+                  Suivant
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
+                  </svg>
                 </button>
               </div>
+            </div>
+          </div>
+        )}
 
-              <form onSubmit={handleCreate} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Type de Collaborateur *
-                  </label>
-                  <select
-                    name="type_collaborateur_id"
-                    value={formData.type_collaborateur_id}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  >
-                    <option value="">Sélectionner un type</option>
-                    {typesCollaborateurs.map(type => (
-                      <option key={type.id} value={type.id}>
-                        {type.nom}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Taux Déjeuner (MAD)
-                  </label>
-                  <input
-                    type="number"
-                    name="tauxDejeuner"
-                    value={formData.tauxDejeuner}
-                    onChange={handleInputChange}
-                    step="0.01"
-                    min="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Taux Dîner (MAD)
-                  </label>
-                  <input
-                    type="number"
-                    name="tauxDinner"
-                    value={formData.tauxDinner}
-                    onChange={handleInputChange}
-                    step="0.01"
-                    min="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Taux Hébergement (MAD)
-                  </label>
-                  <input
-                    type="number"
-                    name="tauxAccouchement"
-                    value={formData.tauxAccouchement}
-                    onChange={handleInputChange}
-                    step="0.01"
-                    min="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-
-                <div className="flex gap-3 pt-4">
+        {/* Modal de création */}
+        {showCreateModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full">
+              <div className="p-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-xl font-semibold text-slate-800">Créer un Taux d'Indemnité</h2>
                   <button
-                    type="submit"
-                    disabled={loading}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg flex items-center justify-center gap-2 disabled:opacity-50"
-                  >
-                    <Save className="h-4 w-4" />
-                    Créer
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => {
                       setShowCreateModal(false);
                       resetForm();
                     }}
-                    className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 px-4 rounded-lg"
+                    className="text-slate-400 hover:text-slate-600 transition-colors"
                   >
-                    Annuler
+                    <X className="h-6 w-6" />
                   </button>
                 </div>
-              </form>
+
+                <form onSubmit={handleCreate} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Type de Collaborateur *
+                    </label>
+                    <select
+                      name="type_collaborateur_id"
+                      value={formData.type_collaborateur_id}
+                      onChange={handleInputChange}
+                      required
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    >
+                      <option value="">Sélectionner un type</option>
+                      {typesCollaborateurs.map(type => (
+                        <option key={type.id} value={type.id}>
+                          {type.nom}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Taux Déjeuner (MAD)
+                    </label>
+                    <input
+                      type="number"
+                      name="tauxDejeuner"
+                      value={formData.tauxDejeuner}
+                      onChange={handleInputChange}
+                      step="0.01"
+                      min="0"
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Taux Dîner (MAD)
+                    </label>
+                    <input
+                      type="number"
+                      name="tauxDinner"
+                      value={formData.tauxDinner}
+                      onChange={handleInputChange}
+                      step="0.01"
+                      min="0"
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Taux Hébergement (MAD)
+                    </label>
+                    <input
+                      type="number"
+                      name="tauxAccouchement"
+                      value={formData.tauxAccouchement}
+                      onChange={handleInputChange}
+                      step="0.01"
+                      min="0"
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+
+                  <div className="flex gap-3 pt-4">
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 disabled:opacity-50 font-medium transition-colors"
+                    >
+                      <Save className="h-4 w-4" />
+                      Créer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCreateModal(false);
+                        resetForm();
+                      }}
+                      className="flex-1 bg-slate-300 hover:bg-slate-400 text-slate-700 py-2.5 px-4 rounded-lg font-medium transition-colors"
+                    >
+                      Annuler
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Modal de modification */}
-      {showEditModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold">Modifier le Taux d'Indemnité</h2>
-                <button
-                  onClick={() => {
-                    setShowEditModal(false);
-                    setSelectedTaux(null);
-                    resetForm();
-                  }}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
-
-              <form onSubmit={handleUpdate} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Type de Collaborateur
-                  </label>
-                  <select
-                    name="type_collaborateur_id"
-                    value={formData.type_collaborateur_id}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  >
-                    <option value="">Sélectionner un type</option>
-                    {typesCollaborateurs.map(type => (
-                      <option key={type.id} value={type.id}>
-                        {type.nom}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Taux Déjeuner (MAD)
-                  </label>
-                  <input
-                    type="number"
-                    name="tauxDejeuner"
-                    value={formData.tauxDejeuner}
-                    onChange={handleInputChange}
-                    step="0.01"
-                    min="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Taux Dîner (MAD)
-                  </label>
-                  <input
-                    type="number"
-                    name="tauxDinner"
-                    value={formData.tauxDinner}
-                    onChange={handleInputChange}
-                    step="0.01"
-                    min="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Taux Hébergement (MAD)
-                  </label>
-                  <input
-                    type="number"
-                    name="tauxAccouchement"
-                    value={formData.tauxAccouchement}
-                    onChange={handleInputChange}
-                    step="0.01"
-                    min="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-
-                <div className="flex gap-3 pt-4">
+        {/* Modal de modification */}
+        {showEditModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full">
+              <div className="p-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-xl font-semibold text-slate-800">Modifier le Taux d'Indemnité</h2>
                   <button
-                    type="submit"
-                    disabled={loading}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg flex items-center justify-center gap-2 disabled:opacity-50"
-                  >
-                    <Save className="h-4 w-4" />
-                    Modifier
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => {
                       setShowEditModal(false);
                       setSelectedTaux(null);
                       resetForm();
                     }}
-                    className="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 px-4 rounded-lg"
+                    className="text-slate-400 hover:text-slate-600 transition-colors"
                   >
-                    Annuler
+                    <X className="h-6 w-6" />
                   </button>
                 </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Modal de détails */}
-      {showDetailsModal && selectedTaux && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-lg w-full">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold">Détails du Taux d'Indemnité</h2>
-                <button
-                  onClick={() => {
-                    setShowDetailsModal(false);
-                    setSelectedTaux(null);
-                  }}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X className="h-6 w-6" />
-                </button>
-              </div>
+                <form onSubmit={handleUpdate} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Type de Collaborateur
+                    </label>
+                    <select
+                      name="type_collaborateur_id"
+                      value={formData.type_collaborateur_id}
+                      onChange={handleInputChange}
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    >
+                      <option value="">Sélectionner un type</option>
+                      {typesCollaborateurs.map(type => (
+                        <option key={type.id} value={type.id}>
+                          {type.nom}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-500">ID</label>
-                    <p className="text-sm text-gray-900">{selectedTaux.id}</p>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Taux Déjeuner (MAD)
+                    </label>
+                    <input
+                      type="number"
+                      name="tauxDejeuner"
+                      value={formData.tauxDejeuner}
+                      onChange={handleInputChange}
+                      step="0.01"
+                      min="0"
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-500">Type de Collaborateur</label>
-                    <p className="text-sm text-gray-900">{selectedTaux.type_collaborateur_nom || 'Non défini'}</p>
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-500">Taux Déjeuner</label>
-                    <p className="text-sm text-gray-900">{parseFloat(selectedTaux.tauxDejeuner).toFixed(2)} MAD</p>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Taux Dîner (MAD)
+                    </label>
+                    <input
+                      type="number"
+                      name="tauxDinner"
+                      value={formData.tauxDinner}
+                      onChange={handleInputChange}
+                      step="0.01"
+                      min="0"
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-500">Taux Dîner</label>
-                    <p className="text-sm text-gray-900">{parseFloat(selectedTaux.tauxDinner).toFixed(2)} MAD</p>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-500">Taux Hébergement</label>
-                    <p className="text-sm text-gray-900">{parseFloat(selectedTaux.tauxAccouchement).toFixed(2)} MAD</p>
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-500">Date de Création</label>
-                    <p className="text-sm text-gray-900">
-                      {new Date(selectedTaux.created_at).toLocaleDateString('fr-FR', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </p>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      Taux Hébergement (MAD)
+                    </label>
+                    <input
+                      type="number"
+                      name="tauxAccouchement"
+                      value={formData.tauxAccouchement}
+                      onChange={handleInputChange}
+                      step="0.01"
+                      min="0"
+                      className="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-500">Dernière Modification</label>
-                    <p className="text-sm text-gray-900">
-                      {new Date(selectedTaux.updated_at).toLocaleDateString('fr-FR', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}
-                    </p>
-                  </div>
-                </div>
 
-                {selectedTaux.collaborateurs_count !== undefined && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-500">Collaborateurs Utilisant ce Taux</label>
-                    <p className="text-sm text-gray-900">
-                      {selectedTaux.collaborateurs_count} collaborateur(s)
-                    </p>
+                  <div className="flex gap-3 pt-4">
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 disabled:opacity-50 font-medium transition-colors"
+                    >
+                      <Save className="h-4 w-4" />
+                      Modifier
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowEditModal(false);
+                        setSelectedTaux(null);
+                        resetForm();
+                      }}
+                      className="flex-1 bg-slate-300 hover:bg-slate-400 text-slate-700 py-2.5 px-4 rounded-lg font-medium transition-colors"
+                    >
+                      Annuler
+                    </button>
                   </div>
-                )}
-              </div>
-
-              <div className="flex justify-end pt-6">
-                <button
-                  onClick={() => {
-                    setShowDetailsModal(false);
-                    setSelectedTaux(null);
-                  }}
-                  className="bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 px-4 rounded-lg"
-                >
-                  Fermer
-                </button>
+                </form>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {/* Modal de détails */}
+        {showDetailsModal && selectedTaux && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full">
+              <div className="p-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-xl font-semibold text-slate-800">Détails du Taux d'Indemnité</h2>
+                  <button
+                    onClick={() => {
+                      setShowDetailsModal(false);
+                      setSelectedTaux(null);
+                    }}
+                    className="text-slate-400 hover:text-slate-600 transition-colors"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-500">ID</label>
+                      <p className="text-sm text-slate-900">{selectedTaux.id}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-500">Type de Collaborateur</label>
+                      <p className="text-sm text-slate-900">{selectedTaux.type_collaborateur_nom || 'Non défini'}</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-500">Taux Déjeuner</label>
+                      <p className="text-sm text-slate-900">{parseFloat(selectedTaux.tauxDejeuner).toFixed(2)} MAD</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-500">Taux Dîner</label>
+                      <p className="text-sm text-slate-900">{parseFloat(selectedTaux.tauxDinner).toFixed(2)} MAD</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-500">Taux Hébergement</label>
+                      <p className="text-sm text-slate-900">{parseFloat(selectedTaux.tauxAccouchement).toFixed(2)} MAD</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-500">Date de Création</label>
+                      <p className="text-sm text-slate-900">
+                        {new Date(selectedTaux.created_at).toLocaleDateString('fr-FR', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-500">Dernière Modification</label>
+                      <p className="text-sm text-slate-900">
+                        {new Date(selectedTaux.updated_at).toLocaleDateString('fr-FR', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </p>
+                    </div>
+                  </div>
+
+                  {selectedTaux.collaborateurs_count !== undefined && (
+                    <div>
+                      <label className="block text-sm font-medium text-slate-500">Collaborateurs Utilisant ce Taux</label>
+                      <p className="text-sm text-slate-900">
+                        {selectedTaux.collaborateurs_count} collaborateur(s)
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex justify-end pt-6">
+                  <button
+                    onClick={() => {
+                      setShowDetailsModal(false);
+                      setSelectedTaux(null);
+                    }}
+                    className="bg-slate-300 hover:bg-slate-400 text-slate-700 py-2.5 px-4 rounded-lg font-medium transition-colors"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

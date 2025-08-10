@@ -1,23 +1,13 @@
 # app/schemas/collaborateur_frais.py
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
 from decimal import Decimal
 
-class FraisSaisieRequest(BaseModel):
-    """Schéma pour la saisie des frais par un collaborateur"""
-    dejeuner: int = Field(default=0, ge=0, description="Nombre de déjeuners")
-    dinner: int = Field(default=0, ge=0, description="Nombre de dîners")
-    accouchement: int = Field(default=0, ge=0, description="Nombre de nuitées/hébergements")
-    
-    @validator('dejeuner', 'dinner', 'accouchement')
-    def validate_positive_values(cls, v):
-        if v < 0:
-            raise ValueError('Les valeurs doivent être positives')
-        return v
+# Suppression du schéma FraisSaisieRequest car plus nécessaire
 
-class FraisSaisieResponse(BaseModel):
-    """Schéma de réponse après saisie des frais"""
+class FraisCalculResponse(BaseModel):
+    """Schéma de réponse pour les frais calculés automatiquement"""
     affectation_id: int
     mission_id: int
     collaborateur_id: int
@@ -25,6 +15,8 @@ class FraisSaisieResponse(BaseModel):
     dinner: int
     accouchement: int
     montant_calcule: Decimal
+    duree_mission_jours: int
+    calcul_automatique: bool = True
     message: str
     
     class Config:
@@ -39,11 +31,12 @@ class MissionCollaborateurInfo(BaseModel):
     statut: str
     moyen_transport: Optional[str]
     affectation_id: int
-    frais_saisis: bool
+    frais_saisis: bool  # Renommé en frais_calcules si vous préférez
     dejeuner: int
     dinner: int
     accouchement: int
     montant_calcule: Decimal
+    duree_jours: Optional[int] = None  # Ajout de la durée pour information
     
     class Config:
         from_attributes = True
@@ -54,6 +47,7 @@ class CollaborateurMissionsListResponse(BaseModel):
     total_missions: int
     missions_avec_frais: int
     montant_total: Decimal
+    note: str = "Frais calculés automatiquement selon la durée des missions"
 
 class TauxIndemniteInfo(BaseModel):
     """Informations sur les taux d'indemnité"""
@@ -64,3 +58,15 @@ class TauxIndemniteInfo(BaseModel):
     
     class Config:
         from_attributes = True
+
+class FraisStatistiques(BaseModel):
+    """Statistiques détaillées des frais"""
+    total_missions: int
+    missions_avec_frais: int
+    montant_total: Decimal
+    total_dejeuners: int
+    total_dinners: int
+    total_accouchements: int
+    missions_en_attente: int
+    moyenne_frais_par_mission: Optional[Decimal] = None
+    note: str = "Calculs automatiques basés sur la durée des missions"

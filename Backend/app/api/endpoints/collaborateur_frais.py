@@ -3,10 +3,9 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import Annotated, Optional
 from app.core.database import get_db
-from app.core.collaborateur_auth import get_current_collaborateur, can_read_own_missions
-from app.models.models import Collaborateur, Utilisateur
+from app.core.collaborateur_auth import get_current_collaborateur
+from app.models.models import Collaborateur
 from app.schemas.collaborateur_frais import (
-    FraisSaisieRequest, FraisSaisieResponse,
     CollaborateurMissionsListResponse, MissionCollaborateurInfo,
     TauxIndemniteInfo
 )
@@ -22,6 +21,7 @@ async def get_mes_missions(
 ):
     """
     Récupère la liste des missions du collaborateur connecté
+    Les frais sont calculés automatiquement pour les missions terminées
     """
     return CollaborateurFraisService.get_collaborateur_missions(
         db, current_collaborateur, statut
@@ -35,6 +35,7 @@ async def get_mission_details(
 ):
     """
     Récupère les détails d'une mission spécifique pour le collaborateur
+    Les frais sont calculés automatiquement si la mission est terminée
     """
     return CollaborateurFraisService.get_mission_details_for_collaborateur(
         db, mission_id, current_collaborateur
@@ -52,34 +53,6 @@ async def get_mes_taux_indemnite(
         db, current_collaborateur
     )
 
-@router.post("/mission/{mission_id}/saisir", response_model=FraisSaisieResponse)
-async def saisir_frais_mission(
-    mission_id: int,
-    frais_data: FraisSaisieRequest,
-    db: Annotated[Session, Depends(get_db)],
-    current_collaborateur: Annotated[Collaborateur, Depends(get_current_collaborateur)]
-):
-    """
-    Saisie des frais pour une mission terminée
-    """
-    return CollaborateurFraisService.saisir_frais_mission(
-        db, mission_id, current_collaborateur, frais_data
-    )
-
-@router.put("/mission/{mission_id}/modifier", response_model=FraisSaisieResponse)
-async def modifier_frais_mission(
-    mission_id: int,
-    frais_data: FraisSaisieRequest,
-    db: Annotated[Session, Depends(get_db)],
-    current_collaborateur: Annotated[Collaborateur, Depends(get_current_collaborateur)]
-):
-    """
-    Modifie les frais déjà saisis pour une mission
-    """
-    return CollaborateurFraisService.saisir_frais_mission(
-        db, mission_id, current_collaborateur, frais_data
-    )
-
 @router.get("/missions/terminées", response_model=CollaborateurMissionsListResponse)
 async def get_missions_terminees(
     db: Annotated[Session, Depends(get_db)],
@@ -87,6 +60,7 @@ async def get_missions_terminees(
 ):
     """
     Récupère uniquement les missions terminées (statut != "CREEE")
+    Les frais sont calculés automatiquement
     """
     # Récupérer toutes les missions et filtrer celles qui ne sont pas "CREEE"
     all_missions = CollaborateurFraisService.get_collaborateur_missions(db, current_collaborateur)
@@ -115,6 +89,7 @@ async def get_statistiques_frais(
 ):
     """
     Récupère les statistiques des frais du collaborateur
+    Basées sur les calculs automatiques
     """
     missions_data = CollaborateurFraisService.get_collaborateur_missions(db, current_collaborateur)
     
@@ -129,5 +104,6 @@ async def get_statistiques_frais(
         "total_dejeuners": total_dejeuners,
         "total_dinners": total_dinners,
         "total_accouchements": total_accouchements,
-        "missions_en_attente": missions_data.total_missions - missions_data.missions_avec_frais
+        "missions_en_attente": missions_data.total_missions - missions_data.missions_avec_frais,
+        "note": "Les frais sont calculés automatiquement selon la durée des missions"
     }

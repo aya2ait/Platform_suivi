@@ -196,13 +196,14 @@ class RolePermissions:
             # Directeurs - AJOUTÉ
             "directeur:create", "directeur:read", "directeur:update", "directeur:delete",
             "directeurs:read", "directeurs:create", "directeurs:update", "directeurs:delete",
+            "admin:budget:read","admin:budget:create","admin:budget:update","admin:budget:delete",
             
             
            
         ],
         DIRECTEUR: [
             "mission:create", "mission:read", "mission:update", "mission:delete",
-            "vehicule:read", 
+            "vehicule:read","vehicule:create",
             "collaborateur:read", "collaborateur:create", "collaborateur:update", "collaborateur:delete",
             "MANAGE_COLLABORATEURS",
             "stats:read", "budget:read","carte:read","anomalie:read", "anomalie:create",
@@ -211,7 +212,9 @@ class RolePermissions:
             "anomalie:resolve","anomalie:ignore","anomalie:delete","anomalie:bulk_update","anomalie:view_stats",
             "taux_indemnite:read","taux_indemnite:create","taux_indemnite:update","taux_indemnite:delete","type_collaborateur:read",
             "type_collaborateur:create","type_collaborateur:update","type_collaborateur:delete","type_collaborateur:export", "type_collaborateur:stats",
-            "affectation:read","affectation:update_rates","affectation:validate","affectation:reject"
+            "affectation:read","affectation:update_rates","affectation:validate","affectation:reject","budget:read","directeur:budget:read",
+            "sap_export", "sap_export:read","dashboard:read", "dashboard:export", "dashboard:kpis", "dashboard:alerts"
+
     
     
     

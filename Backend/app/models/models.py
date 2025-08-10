@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, Numeric, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, DateTime, Numeric, Boolean, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func # For default timestamps
 from app.core.database import Base # Import Base from our database.py
@@ -21,15 +21,33 @@ class Direction(Base):
     __tablename__ = "Direction"
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     nom = Column(String(100), nullable=False)
-    montantInitial = Column(Numeric(15, 2), default=0.00)
-    montantConsomme = Column(Numeric(15, 2), default=0.00)
-    mois = Column(String(10), nullable=False)
-    annee = Column(Integer, nullable=False)
+    # ---- SUPPRIMÉ : montantInitial, montantConsomme, mois, annee ----
+    # Ces champs sont maintenant gérés par BudgetMensuel
     created_at = Column(DateTime, default=func.now())
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
 
     directeurs = relationship("Directeur", back_populates="direction_rel")
     collaborateurs = relationship("Collaborateur", back_populates="direction_rel")
+    budgets_mensuels = relationship("BudgetMensuel", back_populates="direction_rel")
+
+class BudgetMensuel(Base):
+    __tablename__ = "BudgetMensuel"
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    direction_id = Column(Integer, ForeignKey("Direction.id"), nullable=False)
+    mois = Column(Integer, nullable=False)  # 1-12 au lieu de string
+    annee = Column(Integer, nullable=False)
+    montantAlloue = Column(Numeric(15, 2), nullable=False)  # Budget alloué pour ce mois
+    montantConsomme = Column(Numeric(15, 2), default=0.00)  # Montant dépensé
+    created_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
+
+    # Contrainte unique : une seule ligne par direction/mois/année
+    __table_args__ = (
+        UniqueConstraint('direction_id', 'mois', 'annee', name='unique_budget_direction_mois_annee'),
+    )
+
+    # Relations
+    direction_rel = relationship("Direction", back_populates="budgets_mensuels")
 
 class Utilisateur(Base):
     __tablename__ = "Utilisateur"
@@ -42,7 +60,6 @@ class Utilisateur(Base):
 
     directeur = relationship("Directeur", back_populates="utilisateur_rel", uselist=False)
     collaborateur = relationship("Collaborateur", back_populates="utilisateur_rel", uselist=False)
-
 
 class Directeur(Base):
     __tablename__ = "Directeur"
@@ -118,28 +135,22 @@ class Mission(Base):
 
     vehicule_rel = relationship("Vehicule", back_populates="missions")
     directeur_rel = relationship("Directeur", back_populates="missions")
-    # --- MODIFICATION START ---
     affectations = relationship(
         "Affectation",
         back_populates="mission_rel",
-        cascade="all, delete-orphan" # This tells SQLAlchemy to delete child Affectation records
+        cascade="all, delete-orphan"
     )
-    # --- MODIFICATION END ---
     trajets = relationship("Trajet", back_populates="mission_rel")
     anomalies = relationship("Anomalie", back_populates="mission_rel")
 
 class Affectation(Base):
     __tablename__ = "Affectation"
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    # --- MODIFICATION START ---
-    # Ensure ondelete="CASCADE" is present on the ForeignKey for database schema
     mission_id = Column(Integer, ForeignKey("Mission.id", ondelete="CASCADE"), nullable=False)
-    # Adding cascade for collaborateur_id relationship just in case, though not directly related to your current error
     collaborateur_id = Column(Integer, ForeignKey("Collaborateur.id", ondelete="CASCADE"), nullable=False)
-    # --- MODIFICATION END ---
     dejeuner = Column(Integer, default=0)
     dinner = Column(Integer, default=0)
-    accouchement = Column(Integer, default=0) # Assuming accommodation or related, adjust if needed
+    accouchement = Column(Integer, default=0)
     montantCalcule = Column(Numeric(15, 2), default=0.00)
     created_at = Column(DateTime, default=func.now())
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
@@ -147,18 +158,16 @@ class Affectation(Base):
     mission_rel = relationship("Mission", back_populates="affectations")
     collaborateur_rel = relationship("Collaborateur", back_populates="affectations")
     remboursements = relationship("Remboursement", back_populates="affectation_rel")
-    statut_validation = Column(String(20), default="EN_ATTENTE", nullable=False)  # EN_ATTENTE, VALIDEE, REJETEE
+    statut_validation = Column(String(20), default="EN_ATTENTE", nullable=False)
     date_validation = Column(DateTime, nullable=True)
-    montant_valide = Column(Numeric(15, 2), nullable=True)  # Montant validé par le directeur
+    montant_valide = Column(Numeric(15, 2), nullable=True)
     commentaire_validation = Column(Text, nullable=True)
     validee_par_directeur_id = Column(Integer, ForeignKey("Directeur.id"), nullable=True)
+
 class Trajet(Base):
     __tablename__ = "Trajet"
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    # --- MODIFICATION START ---
-    # It's good practice to add cascade for relationships where deleting the parent should delete children
     mission_id = Column(Integer, ForeignKey("Mission.id", ondelete="CASCADE"), nullable=False)
-    # --- MODIFICATION END ---
     timestamp = Column(DateTime, default=func.now())
     latitude = Column(Numeric(10, 8), nullable=False)
     longitude = Column(Numeric(11, 8), nullable=False)
@@ -170,23 +179,15 @@ class Trajet(Base):
 class Anomalie(Base):
     __tablename__ = "Anomalie"
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    # --- MODIFICATION START ---
-    # It's good practice to add cascade for relationships where deleting the parent should delete children
     mission_id = Column(Integer, ForeignKey("Mission.id", ondelete="CASCADE"), nullable=False)
-    # --- MODIFICATION END ---
     type = Column(String(100), nullable=False)
     description = Column(Text)
     dateDetection = Column(DateTime, default=func.now(), nullable=False)
-    # Nouveaux champs pour la gestion avancée
-    statut = Column(String(20), default="NOUVELLE", nullable=False)  # NOUVELLE, VUE, EN_COURS, RESOLUE, IGNOREE
-    priorite = Column(String(20), default="MOYENNE", nullable=False)  # BASSE, MOYENNE, HAUTE, CRITIQUE
+    statut = Column(String(20), default="NOUVELLE", nullable=False)
+    priorite = Column(String(20), default="MOYENNE", nullable=False)
     commentaire_directeur = Column(Text, nullable=True)
-    
-    # Dates de suivi
     date_vue = Column(DateTime, nullable=True)
     date_resolution = Column(DateTime, nullable=True)
-    
-    # Métadonnées
     created_at = Column(DateTime, default=func.now())
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
 
@@ -195,11 +196,8 @@ class Anomalie(Base):
 class Remboursement(Base):
     __tablename__ = "Remboursement"
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    # --- MODIFICATION START ---
-    # It's good practice to add cascade for relationships where deleting the parent should delete children
     affectation_id = Column(Integer, ForeignKey("Affectation.id", ondelete="CASCADE"), nullable=False)
-    # --- MODIFICATION END ---
-    matriculeMission = Column(String(100)) # Renamed from MatriculeMission to match python naming conventions
+    matriculeMission = Column(String(100))
     nom = Column(String(100), nullable=False)
     mois = Column(String(10), nullable=False)
     annee = Column(Integer, nullable=False)

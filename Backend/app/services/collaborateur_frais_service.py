@@ -6,16 +6,93 @@ from app.models.models import (
     TypeCollaborateur, Direction
 )
 from app.schemas.collaborateur_frais import (
-    FraisSaisieRequest, FraisSaisieResponse, 
+    
     MissionCollaborateurInfo, CollaborateurMissionsListResponse,
     TauxIndemniteInfo
 )
 from fastapi import HTTPException, status
 from decimal import Decimal
 from typing import List, Optional
+from datetime import datetime, timedelta
 
 class CollaborateurFraisService:
     """Service pour la gestion des frais de mission des collaborateurs"""
+    
+    @staticmethod
+    def calculate_frais_from_duration(date_debut: datetime, date_fin: datetime) -> dict:
+        """
+        Calcule automatiquement les frais en fonction de la durée de la mission
+        """
+        # Calculer la différence en jours
+        duree = (date_fin - date_debut).days + 1  # +1 pour inclure le jour de fin
+        
+        # Logique de calcul automatique des frais
+        if duree == 1:
+            # Mission d'une journée : 1 déjeuner seulement
+            return {
+                "dejeuner": 1,
+                "dinner": 0,
+                "accouchement": 0
+            }
+        elif duree == 2:
+            # Mission de 2 jours : 2 déjeuners, 1 dîner, 1 hébergement
+            return {
+                "dejeuner": 2,
+                "dinner": 1,
+                "accouchement": 1
+            }
+        else:
+            # Missions longues : déjeuner = durée, dîner = durée-1, hébergement = durée-1
+            return {
+                "dejeuner": duree,
+                "dinner": duree - 1,
+                "accouchement": duree - 1
+            }
+    
+    @staticmethod
+    def auto_calculate_and_update_frais(
+        db: Session,
+        mission: Mission,
+        affectations: List[Affectation]
+    ):
+        """
+        Calcule et met à jour automatiquement les frais pour toutes les affectations d'une mission
+        """
+        # Calculer les frais basés sur la durée
+        frais_auto = CollaborateurFraisService.calculate_frais_from_duration(
+            mission.dateDebut, mission.dateFin
+        )
+        
+        for affectation in affectations:
+            # Récupérer le collaborateur et ses taux
+            collaborateur = db.query(Collaborateur).filter(
+                Collaborateur.id == affectation.collaborateur_id
+            ).first()
+            
+            if collaborateur:
+                # Calculer le montant des frais
+                montant_calcule = CollaborateurFraisService.calculate_montant_frais(
+                    db, collaborateur, 
+                    frais_auto["dejeuner"], 
+                    frais_auto["dinner"], 
+                    frais_auto["accouchement"]
+                )
+                
+                # Mettre à jour l'affectation
+                affectation.dejeuner = frais_auto["dejeuner"]
+                affectation.dinner = frais_auto["dinner"]
+                affectation.accouchement = frais_auto["accouchement"]
+                affectation.montantCalcule = montant_calcule
+        
+        # Sauvegarder les modifications
+        try:
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Erreur lors du calcul automatique des frais: {str(e)}"
+            )
     
     @staticmethod
     def get_collaborateur_missions(
@@ -47,6 +124,33 @@ class CollaborateurFraisService:
         missions_avec_frais = 0
         
         for mission, affectation in results:
+            # Calcul automatique des frais si la mission est terminée et pas encore calculée
+            if mission.statut != "CREEE" and (affectation.dejeuner == 0 and affectation.dinner == 0 and affectation.accouchement == 0):
+                # Auto-calcul des frais
+                frais_auto = CollaborateurFraisService.calculate_frais_from_duration(
+                    mission.dateDebut, mission.dateFin
+                )
+                
+                # Calculer le montant
+                montant_calcule = CollaborateurFraisService.calculate_montant_frais(
+                    db, collaborateur, 
+                    frais_auto["dejeuner"], 
+                    frais_auto["dinner"], 
+                    frais_auto["accouchement"]
+                )
+                
+                # Mettre à jour l'affectation
+                affectation.dejeuner = frais_auto["dejeuner"]
+                affectation.dinner = frais_auto["dinner"]
+                affectation.accouchement = frais_auto["accouchement"]
+                affectation.montantCalcule = montant_calcule
+                
+                try:
+                    db.commit()
+                    db.refresh(affectation)
+                except Exception:
+                    db.rollback()
+            
             frais_saisis = (affectation.dejeuner > 0 or 
                           affectation.dinner > 0 or 
                           affectation.accouchement > 0)
@@ -79,46 +183,6 @@ class CollaborateurFraisService:
         )
     
     @staticmethod
-    def get_mission_for_frais_saisie(
-        db: Session, 
-        mission_id: int, 
-        collaborateur: Collaborateur
-    ) -> tuple[Mission, Affectation]:
-        """
-        Récupère une mission spécifique pour la saisie des frais
-        """
-        mission = db.query(Mission).filter(Mission.id == mission_id).first()
-        
-        if not mission:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Mission non trouvée"
-            )
-        
-        # Vérifier que la mission n'est pas en statut "CREEE"
-        if mission.statut == "CREEE":
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Impossible de saisir les frais pour une mission en cours de création"
-            )
-        
-        # Vérifier que le collaborateur est affecté à cette mission
-        affectation = db.query(Affectation).filter(
-            and_(
-                Affectation.mission_id == mission_id,
-                Affectation.collaborateur_id == collaborateur.id
-            )
-        ).first()
-        
-        if not affectation:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Vous n'êtes pas affecté à cette mission"
-            )
-        
-        return mission, affectation
-    
-    @staticmethod
     def calculate_montant_frais(
         db: Session,
         collaborateur: Collaborateur,
@@ -146,54 +210,6 @@ class CollaborateurFraisService:
         montant_total += (taux_indemnite.tauxAccouchement or Decimal('0.00')) * accouchement
         
         return montant_total
-    
-    @staticmethod
-    def saisir_frais_mission(
-        db: Session,
-        mission_id: int,
-        collaborateur: Collaborateur,
-        frais_data: FraisSaisieRequest
-    ) -> FraisSaisieResponse:
-        """
-        Saisie des frais pour une mission
-        """
-        # Vérifier la mission et l'affectation
-        mission, affectation = CollaborateurFraisService.get_mission_for_frais_saisie(
-            db, mission_id, collaborateur
-        )
-        
-        # Calculer le montant des frais
-        montant_calcule = CollaborateurFraisService.calculate_montant_frais(
-            db, collaborateur, frais_data.dejeuner, frais_data.dinner, frais_data.accouchement
-        )
-        
-        # Mettre à jour l'affectation
-        affectation.dejeuner = frais_data.dejeuner
-        affectation.dinner = frais_data.dinner
-        affectation.accouchement = frais_data.accouchement
-        affectation.montantCalcule = montant_calcule
-        
-        # Sauvegarder les modifications
-        try:
-            db.commit()
-            db.refresh(affectation)
-            
-            return FraisSaisieResponse(
-                affectation_id=affectation.id,
-                mission_id=mission.id,
-                collaborateur_id=collaborateur.id,
-                dejeuner=affectation.dejeuner,
-                dinner=affectation.dinner,
-                accouchement=affectation.accouchement,
-                montant_calcule=affectation.montantCalcule,
-                message="Frais saisis avec succès"
-            )
-        except Exception as e:
-            db.rollback()
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Erreur lors de la sauvegarde des frais: {str(e)}"
-            )
     
     @staticmethod
     def get_taux_indemnite_collaborateur(
@@ -234,9 +250,51 @@ class CollaborateurFraisService:
         """
         Récupère les détails d'une mission spécifique pour un collaborateur
         """
-        mission, affectation = CollaborateurFraisService.get_mission_for_frais_saisie(
-            db, mission_id, collaborateur
-        )
+        mission = db.query(Mission).filter(Mission.id == mission_id).first()
+        
+        if not mission:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Mission non trouvée"
+            )
+        
+        # Vérifier que le collaborateur est affecté à cette mission
+        affectation = db.query(Affectation).filter(
+            and_(
+                Affectation.mission_id == mission_id,
+                Affectation.collaborateur_id == collaborateur.id
+            )
+        ).first()
+        
+        if not affectation:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Vous n'êtes pas affecté à cette mission"
+            )
+        
+        # Calcul automatique des frais si la mission est terminée et pas encore calculée
+        if mission.statut != "CREEE" and (affectation.dejeuner == 0 and affectation.dinner == 0 and affectation.accouchement == 0):
+            frais_auto = CollaborateurFraisService.calculate_frais_from_duration(
+                mission.dateDebut, mission.dateFin
+            )
+            
+            montant_calcule = CollaborateurFraisService.calculate_montant_frais(
+                db, collaborateur, 
+                frais_auto["dejeuner"], 
+                frais_auto["dinner"], 
+                frais_auto["accouchement"]
+            )
+            
+            affectation.dejeuner = frais_auto["dejeuner"]
+            affectation.dinner = frais_auto["dinner"]
+            affectation.accouchement = frais_auto["accouchement"]
+            affectation.montantCalcule = montant_calcule
+            
+            try:
+                db.commit()
+                db.refresh(affectation)
+            except Exception:
+                db.rollback()
         
         frais_saisis = (affectation.dejeuner > 0 or 
                        affectation.dinner > 0 or 

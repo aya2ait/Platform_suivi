@@ -215,7 +215,7 @@ const CollaborateurManagement = () => {
       taux_indemnite_id: collaborateur.taux_indemnite_id,
       disponible: collaborateur.disponible,
       login: collaborateur.utilisateur_rel?.login || '',
-      mot_de_passe: '', // Password should not be pre-filled for security reasons
+      mot_de_passe: '',
       role: collaborateur.utilisateur_rel?.role || 'COLLABORATEUR'
     });
     setShowEditModal(true);
@@ -228,572 +228,586 @@ const CollaborateurManagement = () => {
 
   if (!hasPermission('MANAGE_COLLABORATEURS')) {
     return (
-      <div className="p-6">
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <p className="text-red-700">Vous n'avez pas les permissions nécessaires pour gérer les collaborateurs.</p>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+        <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md">
+          <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+            <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold mb-2 text-slate-800">Accès Refusé</h3>
+          <p className="text-slate-600">Vous n'avez pas les permissions nécessaires pour gérer les collaborateurs.</p>
         </div>
       </div>
     );
   }
 
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+      <div className="flex flex-col items-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100">
+        <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-blue-600 mb-4"></div>
+        <p className="text-lg font-medium text-slate-700">Chargement...</p>
+      </div>
+    </div>
+  );
+
+  if (error) return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+      <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md">
+        <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+          <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+        </div>
+        <h3 className="text-xl font-semibold mb-2 text-slate-800">Erreur</h3>
+        <p className="text-slate-600">{error}</p>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Gestion des Collaborateurs</h1>
-        <p className="text-gray-600">Direction: {user?.direction_nom}</p>
-      </div>
-
-      {/* Statistiques */}
-      {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-blue-50 p-4 rounded-lg flex items-center">
-            <Users className="h-8 w-8 text-blue-600 flex-shrink-0" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-blue-600">Total</p>
-              <p className="text-2xl font-bold text-blue-900">{stats.total_collaborateurs}</p>
-            </div>
-          </div>
-          <div className="bg-green-50 p-4 rounded-lg flex items-center">
-            <UserCheck className="h-8 w-8 text-green-600 flex-shrink-0" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-green-600">Disponibles</p>
-              <p className="text-2xl font-bold text-green-900">{stats.collaborateurs_disponibles}</p>
-            </div>
-          </div>
-          <div className="bg-red-50 p-4 rounded-lg flex items-center">
-            <UserX className="h-8 w-8 text-red-600 flex-shrink-0" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-red-600">Indisponibles</p>
-              <p className="text-2xl font-bold text-red-900">{stats.collaborateurs_indisponibles}</p>
-            </div>
-          </div>
-          <div className="bg-purple-50 p-4 rounded-lg flex items-center">
-            <Filter className="h-8 w-8 text-purple-600 flex-shrink-0" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-purple-600">Types</p>
-              <p className="text-2xl font-bold text-purple-900">{Object.keys(stats.repartition_par_type).length}</p>
-            </div>
-          </div>
+    <div className="min-h-screen bg-slate-50 p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-slate-800 mb-2">Gestion des Collaborateurs</h1>
+          <p className="text-slate-600">Direction: {user?.direction_nom}</p>
         </div>
-      )}
 
-      {/* Barre d'actions */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <button
-          onClick={() => { setShowCreateModal(true); resetForm(); }}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200 ease-in-out"
-        >
-          <Plus className="h-4 w-4" />
-          Nouveau Collaborateur
-        </button>
-        
-        {/* Filtres */}
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <div className="relative w-full sm:w-auto">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <input
-              type="text"
-              placeholder="Rechercher..."
-              value={filters.search}
-              onChange={(e) => handleFilterChange('search', e.target.value)}
-              className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full"
-            />
+        {/* Statistiques */}
+        {stats && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center">
+              <div className="p-3 rounded-full bg-blue-50 mr-4">
+                <Users className="h-6 w-6 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-slate-600">Total</p>
+                <p className="text-2xl font-bold text-slate-900">{stats.total_collaborateurs}</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center">
+              <div className="p-3 rounded-full bg-emerald-50 mr-4">
+                <UserCheck className="h-6 w-6 text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-slate-600">Disponibles</p>
+                <p className="text-2xl font-bold text-slate-900">{stats.collaborateurs_disponibles}</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center">
+              <div className="p-3 rounded-full bg-red-50 mr-4">
+                <UserX className="h-6 w-6 text-red-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-slate-600">Indisponibles</p>
+                <p className="text-2xl font-bold text-slate-900">{stats.collaborateurs_indisponibles}</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center">
+              <div className="p-3 rounded-full bg-purple-50 mr-4">
+                <Filter className="h-6 w-6 text-purple-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-slate-600">Types</p>
+                <p className="text-2xl font-bold text-slate-900">{Object.keys(stats.repartition_par_type).length}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Filtres et Actions */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+            <button
+              onClick={() => { setShowCreateModal(true); resetForm(); }}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Nouveau Collaborateur
+            </button>
           </div>
           
-          <select
-            value={filters.type_collaborateur_id}
-            onChange={(e) => handleFilterChange('type_collaborateur_id', e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-auto"
-          >
-            <option value="">Tous les types</option>
-            {typesCollaborateur.map(type => (
-              <option key={type.id} value={type.id}>{type.nom}</option>
-            ))}
-          </select>
-          
-          <select
-            value={filters.disponible}
-            onChange={(e) => handleFilterChange('disponible', e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-auto"
-          >
-            <option value="">Tous</option>
-            <option value="true">Disponibles</option>
-            <option value="false">Indisponibles</option>
-          </select>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-4 w-4" />
+              <input
+                type="text"
+                placeholder="Rechercher..."
+                value={filters.search}
+                onChange={(e) => handleFilterChange('search', e.target.value)}
+                className="w-full pl-10 px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+              />
+            </div>
+            
+            <select
+              value={filters.type_collaborateur_id}
+              onChange={(e) => handleFilterChange('type_collaborateur_id', e.target.value)}
+              className="px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+            >
+              <option value="">Tous les types</option>
+              {typesCollaborateur.map(type => (
+                <option key={type.id} value={type.id}>{type.nom}</option>
+              ))}
+            </select>
+            
+            <select
+              value={filters.disponible}
+              onChange={(e) => handleFilterChange('disponible', e.target.value)}
+              className="px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+            >
+              <option value="">Tous</option>
+              <option value="true">Disponibles</option>
+              <option value="false">Indisponibles</option>
+            </select>
+          </div>
         </div>
-      </div>
 
-      {error && (
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-4" role="alert">
-          {error}
-        </div>
-      )}
+        {/* Message d'erreur */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-700">
+            {error}
+          </div>
+        )}
 
-      {/* Tableau des collaborateurs */}
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Collaborateur
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Matricule
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Type
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Login
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Statut
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
-                    Chargement des collaborateurs...
-                  </td>
-                </tr>
-              ) : collaborateurs.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
-                    Aucun collaborateur trouvé pour les filtres actuels.
-                  </td>
-                </tr>
-              ) : (
-                collaborateurs.map(collaborateur => (
-                  <tr key={collaborateur.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">
-                        {collaborateur.nom}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {collaborateur.matricule}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {collaborateur.type_collaborateur_rel?.nom || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {collaborateur.utilisateur_rel?.login || '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        collaborateur.disponible 
-                          ? 'bg-green-100 text-green-800' 
-                          : 'bg-red-100 text-red-800'
-                      }`}>
-                        {collaborateur.disponible ? 'Disponible' : 'Indisponible'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => openViewModal(collaborateur)}
-                          className="text-blue-600 hover:text-blue-900 transition-colors duration-200 ease-in-out"
-                          title="Voir les détails"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => openEditModal(collaborateur)}
-                          className="text-indigo-600 hover:text-indigo-900 transition-colors duration-200 ease-in-out"
-                          title="Modifier"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => handleToggleAvailability(collaborateur.id)}
-                          className={`transition-colors duration-200 ease-in-out ${
-                            collaborateur.disponible 
-                              ? 'text-orange-600 hover:text-orange-900' 
-                              : 'text-green-600 hover:text-green-900'
-                          }`}
-                          title={collaborateur.disponible ? 'Rendre indisponible' : 'Rendre disponible'}
-                        >
-                          {collaborateur.disponible ? (
-                            <ToggleRight className="h-4 w-4" />
-                          ) : (
-                            <ToggleLeft className="h-4 w-4" />
-                          )}
-                        </button>
-                        <button
-                          onClick={() => handleDelete(collaborateur.id)}
-                          className="text-red-600 hover:text-red-900 transition-colors duration-200 ease-in-out"
-                          title="Supprimer"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
+        {/* Tableau des collaborateurs */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          {collaborateurs.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
+                <Users className="w-8 h-8 text-slate-400" />
+              </div>
+              <p className="text-slate-500">Aucun collaborateur trouvé</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                      Collaborateur
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                      Matricule
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                      Type
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                      Login
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                      Statut
+                    </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">
+                      Actions
+                    </th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                </thead>
+                <tbody className="bg-white divide-y divide-slate-200">
+                  {collaborateurs.map(collaborateur => (
+                    <tr key={collaborateur.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-slate-900">
+                          {collaborateur.nom}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                        {collaborateur.matricule}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                        {collaborateur.type_collaborateur_rel?.nom || 'N/A'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                        {collaborateur.utilisateur_rel?.login || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                          collaborateur.disponible 
+                            ? 'bg-emerald-100 text-emerald-800' 
+                            : 'bg-red-100 text-red-800'
+                        }`}>
+                          {collaborateur.disponible ? 'Disponible' : 'Indisponible'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => openViewModal(collaborateur)}
+                            className="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-colors"
+                            title="Voir les détails"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => openEditModal(collaborateur)}
+                            className="p-2 text-indigo-600 hover:text-indigo-900 hover:bg-indigo-50 rounded-lg transition-colors"
+                            title="Modifier"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => handleToggleAvailability(collaborateur.id)}
+                            className={`p-2 rounded-lg transition-colors ${
+                              collaborateur.disponible 
+                                ? 'text-orange-600 hover:text-orange-900 hover:bg-orange-50' 
+                                : 'text-green-600 hover:text-green-900 hover:bg-green-50'
+                            }`}
+                            title={collaborateur.disponible ? 'Rendre indisponible' : 'Rendre disponible'}
+                          >
+                            {collaborateur.disponible ? (
+                              <ToggleRight className="h-4 w-4" />
+                            ) : (
+                              <ToggleLeft className="h-4 w-4" />
+                            )}
+                          </button>
+                          <button
+                            onClick={() => handleDelete(collaborateur.id)}
+                            className="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Supprimer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-        
+
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
-            <div className="flex items-center justify-between flex-col sm:flex-row">
-              <div className="flex-1 flex justify-between sm:hidden w-full">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
                 <button
                   onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                   disabled={currentPage === 1}
-                  className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 ease-in-out"
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                 >
+                  <ChevronLeft className="w-4 h-4" />
                   Précédent
                 </button>
+                <span className="text-sm text-slate-600">
+                  Page {currentPage} sur {totalPages} • {totalItems} éléments
+                </span>
                 <button
                   onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                   disabled={currentPage === totalPages}
-                  className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 ease-in-out"
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                 >
                   Suivant
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
-              <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between w-full">
-                <div>
-                  <p className="text-sm text-gray-700">
-                    Affichage de{' '}
-                    <span className="font-medium">{(currentPage - 1) * pageSize + 1}</span>
-                    {' '}à{' '}
-                    <span className="font-medium">
-                      {Math.min(currentPage * pageSize, totalItems)}
+            </div>
+          </div>
+        )}
+
+        {/* Modal de création */}
+        {showCreateModal && (
+          <div className="fixed inset-0 bg-slate-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex justify-center items-center p-4">
+            <div className="relative p-6 border w-full max-w-md shadow-xl rounded-2xl bg-white">
+              <div className="mt-3">
+                <h3 className="text-xl font-semibold text-slate-800 mb-6">Nouveau Collaborateur</h3>
+                <form onSubmit={handleCreate} className="space-y-4">
+                  <div>
+                    <label htmlFor="create-nom" className="block text-sm font-medium text-slate-700 mb-2">Nom</label>
+                    <input
+                      id="create-nom"
+                      type="text"
+                      required
+                      value={formData.nom}
+                      onChange={(e) => handleFormChange('nom', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="create-matricule" className="block text-sm font-medium text-slate-700 mb-2">Matricule</label>
+                    <input
+                      id="create-matricule"
+                      type="text"
+                      required
+                      value={formData.matricule}
+                      onChange={(e) => handleFormChange('matricule', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="create-type" className="block text-sm font-medium text-slate-700 mb-2">Type</label>
+                    <select
+                      id="create-type"
+                      required
+                      value={formData.type_collaborateur_id}
+                      onChange={(e) => handleFormChange('type_collaborateur_id', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    >
+                      <option value="">Sélectionner un type</option>
+                      {typesCollaborateur.map(type => (
+                        <option key={type.id} value={type.id}>{type.nom}</option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="create-taux" className="block text-sm font-medium text-slate-700 mb-2">Taux d'indemnité</label>
+                    <select
+                      id="create-taux"
+                      required
+                      value={formData.taux_indemnite_id}
+                      onChange={(e) => handleFormChange('taux_indemnite_id', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    >
+                      <option value="">Sélectionner un taux</option>
+                      {tauxIndemnites.map(taux => (
+                        <option key={taux.id} value={taux.id}>
+                          {taux.type_collaborateur_nom} - Déjeuner: {taux.tauxDejeuner}€
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="create-login" className="block text-sm font-medium text-slate-700 mb-2">Login</label>
+                    <input
+                      id="create-login"
+                      type="text"
+                      required
+                      value={formData.login}
+                      onChange={(e) => handleFormChange('login', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="create-password" className="block text-sm font-medium text-slate-700 mb-2">Mot de passe</label>
+                    <input
+                      id="create-password"
+                      type="password"
+                      required
+                      value={formData.mot_de_passe}
+                      onChange={(e) => handleFormChange('mot_de_passe', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+                  
+                  <div className="flex items-center">
+                    <input
+                      id="create-disponible"
+                      type="checkbox"
+                      checked={formData.disponible}
+                      onChange={(e) => handleFormChange('disponible', e.target.checked)}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-slate-300 rounded"
+                    />
+                    <label htmlFor="create-disponible" className="ml-2 block text-sm text-slate-900">Disponible</label>
+                  </div>
+                  
+                  <div className="flex justify-end space-x-3 pt-6">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCreateModal(false);
+                        resetForm();
+                      }}
+                      className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                    >
+                      Créer
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal d'édition */}
+        {showEditModal && selectedCollaborateur && (
+          <div className="fixed inset-0 bg-slate-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex justify-center items-center p-4">
+            <div className="relative p-6 border w-full max-w-md shadow-xl rounded-2xl bg-white">
+              <div className="mt-3">
+                <h3 className="text-xl font-semibold text-slate-800 mb-6">Modifier le Collaborateur</h3>
+                <form onSubmit={handleEdit} className="space-y-4">
+                  <div>
+                    <label htmlFor="edit-nom" className="block text-sm font-medium text-slate-700 mb-2">Nom</label>
+                    <input
+                      id="edit-nom"
+                      type="text"
+                      value={formData.nom}
+                      onChange={(e) => handleFormChange('nom', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="edit-matricule" className="block text-sm font-medium text-slate-700 mb-2">Matricule</label>
+                    <input
+                      id="edit-matricule"
+                      type="text"
+                      value={formData.matricule}
+                      onChange={(e) => handleFormChange('matricule', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="edit-type" className="block text-sm font-medium text-slate-700 mb-2">Type</label>
+                    <select
+                      id="edit-type"
+                      value={formData.type_collaborateur_id}
+                      onChange={(e) => handleFormChange('type_collaborateur_id', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    >
+                      <option value="">Sélectionner un type</option>
+                      {typesCollaborateur.map(type => (
+                        <option key={type.id} value={type.id}>{type.nom}</option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="edit-taux" className="block text-sm font-medium text-slate-700 mb-2">Taux d'indemnité</label>
+                    <select
+                      id="edit-taux"
+                      value={formData.taux_indemnite_id}
+                      onChange={(e) => handleFormChange('taux_indemnite_id', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    >
+                      <option value="">Sélectionner un taux</option>
+                      {tauxIndemnites.map(taux => (
+                        <option key={taux.id} value={taux.id}>
+                          {taux.type_collaborateur_nom} - Déjeuner: {taux.tauxDejeuner}€
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="edit-login" className="block text-sm font-medium text-slate-700 mb-2">Login</label>
+                    <input
+                      id="edit-login"
+                      type="text"
+                      value={formData.login}
+                      onChange={(e) => handleFormChange('login', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="edit-password" className="block text-sm font-medium text-slate-700 mb-2">Nouveau Mot de passe</label>
+                    <input
+                      id="edit-password"
+                      type="password"
+                      value={formData.mot_de_passe}
+                      onChange={(e) => handleFormChange('mot_de_passe', e.target.value)}
+                      className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                      placeholder="Laisser vide si inchangé"
+                    />
+                    <p className="text-xs text-slate-500 mt-1">Laissez vide pour ne pas changer le mot de passe</p>
+                  </div>
+
+                  <div className="flex items-center">
+                    <input
+                      id="edit-disponible"
+                      type="checkbox"
+                      checked={formData.disponible}
+                      onChange={(e) => handleFormChange('disponible', e.target.checked)}
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-slate-300 rounded"
+                    />
+                    <label htmlFor="edit-disponible" className="ml-2 block text-sm text-slate-900">Disponible</label>
+                  </div>
+                  
+                  <div className="flex justify-end space-x-3 pt-6">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowEditModal(false);
+                        resetForm();
+                        setSelectedCollaborateur(null);
+                      }}
+                      className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                    >
+                      Mettre à jour
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal de visualisation */}
+        {showViewModal && selectedCollaborateur && (
+          <div className="fixed inset-0 bg-slate-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex justify-center items-center p-4">
+            <div className="relative p-6 border w-full max-w-md shadow-xl rounded-2xl bg-white">
+              <div className="mt-3">
+                <h3 className="text-xl font-semibold text-slate-800 mb-6">Détails du Collaborateur</h3>
+                <div className="space-y-4 text-slate-700">
+                  <div className="flex justify-between">
+                    <span className="font-medium text-slate-600">Nom:</span>
+                    <span className="text-slate-900">{selectedCollaborateur.nom}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="font-medium text-slate-600">Matricule:</span>
+                    <span className="text-slate-900">{selectedCollaborateur.matricule}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="font-medium text-slate-600">Type:</span>
+                    <span className="text-slate-900">{selectedCollaborateur.type_collaborateur_rel?.nom || 'N/A'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="font-medium text-slate-600">Taux d'indemnité:</span>
+                    <span className="text-slate-900">{selectedCollaborateur.taux_indemnite_rel ? `${selectedCollaborateur.taux_indemnite_rel.type_collaborateur_nom} - Déjeuner: ${selectedCollaborateur.taux_indemnite_rel.tauxDejeuner}€` : 'N/A'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="font-medium text-slate-600">Login:</span>
+                    <span className="text-slate-900">{selectedCollaborateur.utilisateur_rel?.login || '-'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="font-medium text-slate-600">Statut:</span>
+                    <span className={`font-semibold ${selectedCollaborateur.disponible ? 'text-emerald-600' : 'text-red-600'}`}>
+                      {selectedCollaborateur.disponible ? 'Disponible' : 'Indisponible'}
                     </span>
-                    {' '}sur{' '}
-                    <span className="font-medium">{totalItems}</span>
-                    {' '}résultats
-                  </p>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="font-medium text-slate-600">Créé le:</span>
+                    <span className="text-slate-900">{new Date(selectedCollaborateur.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="font-medium text-slate-600">Mis à jour le:</span>
+                    <span className="text-slate-900">{new Date(selectedCollaborateur.updated_at).toLocaleDateString()}</span>
+                  </div>
                 </div>
-                <div>
-                  <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                      disabled={currentPage === 1}
-                      className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 ease-in-out"
-                    >
-                      <span className="sr-only">Précédent</span>
-                      <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      const pageNumber = Math.max(1, Math.min(currentPage - 2, totalPages - 4)) + i;
-                      if (pageNumber > totalPages) return null;
-                      
-                      return (
-                        <button
-                          key={pageNumber}
-                          onClick={() => setCurrentPage(pageNumber)}
-                          aria-current={currentPage === pageNumber ? 'page' : undefined}
-                          className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium transition-colors duration-200 ease-in-out ${
-                            currentPage === pageNumber
-                              ? 'z-10 bg-blue-50 border-blue-500 text-blue-600'
-                              : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
-                          }`}
-                        >
-                          {pageNumber}
-                        </button>
-                      );
-                    })}
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                      disabled={currentPage === totalPages}
-                      className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 ease-in-out"
-                    >
-                      <span className="sr-only">Suivant</span>
-                      <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                  </nav>
+                <div className="flex justify-end pt-6">
+                  <button
+                    type="button"
+                    onClick={() => setShowViewModal(false)}
+                    className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                  >
+                    Fermer
+                  </button>
                 </div>
               </div>
             </div>
           </div>
         )}
       </div>
-
-      {/* Modal de création */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex justify-center items-center p-4">
-          <div className="relative p-5 border w-full max-w-md shadow-lg rounded-md bg-white animate-scaleIn">
-            <div className="mt-3">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">Nouveau Collaborateur</h3>
-              <form onSubmit={handleCreate} className="space-y-4">
-                <div>
-                  <label htmlFor="create-nom" className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
-                  <input
-                    id="create-nom"
-                    type="text"
-                    required
-                    value={formData.nom}
-                    onChange={(e) => handleFormChange('nom', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out"
-                  />
-                </div>
-                
-                <div>
-                  <label htmlFor="create-matricule" className="block text-sm font-medium text-gray-700 mb-1">Matricule</label>
-                  <input
-                    id="create-matricule"
-                    type="text"
-                    required
-                    value={formData.matricule}
-                    onChange={(e) => handleFormChange('matricule', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out"
-                  />
-                </div>
-                
-                <div>
-                  <label htmlFor="create-type" className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                  <select
-                    id="create-type"
-                    required
-                    value={formData.type_collaborateur_id}
-                    onChange={(e) => handleFormChange('type_collaborateur_id', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out bg-white"
-                  >
-                    <option value="">Sélectionner un type</option>
-                    {typesCollaborateur.map(type => (
-                      <option key={type.id} value={type.id}>{type.nom}</option>
-                    ))}
-                  </select>
-                </div>
-                
-                <div>
-                  <label htmlFor="create-taux" className="block text-sm font-medium text-gray-700 mb-1">Taux d'indemnité</label>
-                  <select
-                    id="create-taux"
-                    required
-                    value={formData.taux_indemnite_id}
-                    onChange={(e) => handleFormChange('taux_indemnite_id', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out bg-white"
-                  >
-                    <option value="">Sélectionner un taux</option>
-                    {tauxIndemnites.map(taux => (
-                      <option key={taux.id} value={taux.id}>
-                        {taux.type_collaborateur_nom} - Déjeuner: {taux.tauxDejeuner}€
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                
-                <div>
-                  <label htmlFor="create-login" className="block text-sm font-medium text-gray-700 mb-1">Login</label>
-                  <input
-                    id="create-login"
-                    type="text"
-                    required
-                    value={formData.login}
-                    onChange={(e) => handleFormChange('login', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out"
-                  />
-                </div>
-                
-                <div>
-                  <label htmlFor="create-password" className="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
-                  <input
-                    id="create-password"
-                    type="password"
-                    required
-                    value={formData.mot_de_passe}
-                    onChange={(e) => handleFormChange('mot_de_passe', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out"
-                  />
-                </div>
-                
-                <div className="flex items-center">
-                  <input
-                    id="create-disponible"
-                    type="checkbox"
-                    checked={formData.disponible}
-                    onChange={(e) => handleFormChange('disponible', e.target.checked)}
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded cursor-pointer"
-                  />
-                  <label htmlFor="create-disponible" className="ml-2 block text-sm text-gray-900 cursor-pointer">Disponible</label>
-                </div>
-                
-                <div className="flex justify-end space-x-3 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowCreateModal(false);
-                      resetForm();
-                    }}
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors duration-200 ease-in-out"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors duration-200 ease-in-out"
-                  >
-                    Créer
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal d'édition */}
-      {showEditModal && selectedCollaborateur && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex justify-center items-center p-4">
-          <div className="relative p-5 border w-full max-w-md shadow-lg rounded-md bg-white animate-scaleIn">
-            <div className="mt-3">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">Modifier le Collaborateur</h3>
-              <form onSubmit={handleEdit} className="space-y-4">
-                <div>
-                  <label htmlFor="edit-nom" className="block text-sm font-medium text-gray-700 mb-1">Nom</label>
-                  <input
-                    id="edit-nom"
-                    type="text"
-                    value={formData.nom}
-                    onChange={(e) => handleFormChange('nom', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out"
-                  />
-                </div>
-                
-                <div>
-                  <label htmlFor="edit-matricule" className="block text-sm font-medium text-gray-700 mb-1">Matricule</label>
-                  <input
-                    id="edit-matricule"
-                    type="text"
-                    value={formData.matricule}
-                    onChange={(e) => handleFormChange('matricule', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out"
-                  />
-                </div>
-                
-                <div>
-                  <label htmlFor="edit-type" className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                  <select
-                    id="edit-type"
-                    value={formData.type_collaborateur_id}
-                    onChange={(e) => handleFormChange('type_collaborateur_id', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out bg-white"
-                  >
-                    <option value="">Sélectionner un type</option>
-                    {typesCollaborateur.map(type => (
-                      <option key={type.id} value={type.id}>{type.nom}</option>
-                    ))}
-                  </select>
-                </div>
-                
-                <div>
-                  <label htmlFor="edit-taux" className="block text-sm font-medium text-gray-700 mb-1">Taux d'indemnité</label>
-                  <select
-                    id="edit-taux"
-                    value={formData.taux_indemnite_id}
-                    onChange={(e) => handleFormChange('taux_indemnite_id', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out bg-white"
-                  >
-                    <option value="">Sélectionner un taux</option>
-                    {tauxIndemnites.map(taux => (
-                      <option key={taux.id} value={taux.id}>
-                        {taux.type_collaborateur_nom} - Déjeuner: {taux.tauxDejeuner}€
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="edit-login" className="block text-sm font-medium text-gray-700 mb-1">Login</label>
-                  <input
-                    id="edit-login"
-                    type="text"
-                    value={formData.login}
-                    onChange={(e) => handleFormChange('login', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out"
-                  />
-                </div>
-                
-                <div>
-                  <label htmlFor="edit-password" className="block text-sm font-medium text-gray-700 mb-1">Nouveau Mot de passe (laisser vide si inchangé)</label>
-                  <input
-                    id="edit-password"
-                    type="password"
-                    value={formData.mot_de_passe}
-                    onChange={(e) => handleFormChange('mot_de_passe', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 transition-shadow duration-150 ease-in-out"
-                    placeholder="Saisir pour changer le mot de passe"
-                  />
-                </div>
-
-                <div className="flex items-center">
-                  <input
-                    id="edit-disponible"
-                    type="checkbox"
-                    checked={formData.disponible}
-                    onChange={(e) => handleFormChange('disponible', e.target.checked)}
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded cursor-pointer"
-                  />
-                  <label htmlFor="edit-disponible" className="ml-2 block text-sm text-gray-900 cursor-pointer">Disponible</label>
-                </div>
-                
-                <div className="flex justify-end space-x-3 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowEditModal(false);
-                      resetForm();
-                      setSelectedCollaborateur(null);
-                    }}
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors duration-200 ease-in-out"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors duration-200 ease-in-out"
-                  >
-                    Mettre à jour
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de visualisation */}
-      {showViewModal && selectedCollaborateur && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex justify-center items-center p-4">
-          <div className="relative p-5 border w-full max-w-md shadow-lg rounded-md bg-white animate-scaleIn">
-            <div className="mt-3">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">Détails du Collaborateur</h3>
-              <div className="space-y-3 text-gray-700">
-                <p><strong>Nom:</strong> {selectedCollaborateur.nom}</p>
-                <p><strong>Matricule:</strong> {selectedCollaborateur.matricule}</p>
-                <p><strong>Type:</strong> {selectedCollaborateur.type_collaborateur_rel?.nom || 'N/A'}</p>
-                <p><strong>Taux d'indemnité:</strong> {selectedCollaborateur.taux_indemnite_rel ? `${selectedCollaborateur.taux_indemnite_rel.type_collaborateur_nom} - Déjeuner: ${selectedCollaborateur.taux_indemnite_rel.tauxDejeuner}€` : 'N/A'}</p>
-                <p><strong>Login:</strong> {selectedCollaborateur.utilisateur_rel?.login || '-'}</p>
-                <p><strong>Statut:</strong> <span className={`font-semibold ${selectedCollaborateur.disponible ? 'text-green-600' : 'text-red-600'}`}>{selectedCollaborateur.disponible ? 'Disponible' : 'Indisponible'}</span></p>
-                <p><strong>Créé le:</strong> {new Date(selectedCollaborateur.created_at).toLocaleDateString()}</p>
-                <p><strong>Mis à jour le:</strong> {new Date(selectedCollaborateur.updated_at).toLocaleDateString()}</p>
-              </div>
-              <div className="flex justify-end pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowViewModal(false)}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors duration-200 ease-in-out"
-                >
-                  Fermer
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

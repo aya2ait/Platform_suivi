@@ -6,8 +6,8 @@ import ApiService from '../../api/apiService';
 // --- IMPORTANT: Define your backend API base URL here ---
 //const API_BASE_URL = "http://localhost:8000";
 
-const GEOCODING_API_BASE_URL = "https://atlas.microsoft.com";
-const AZURE_MAPS_API_KEY = "2awYgCjtEMly2f94tKyNqLZdu8WLgYnZmrgJdfK64uqwLdYQO1pxJQQJ99BFACYeBjFbQNAvAAAgAZMP35dr";
+// Remplacement d'Azure Maps par Nominatim (OpenStreetMap) - API gratuite
+const NOMINATIM_API_BASE_URL = "https://nominatim.openstreetmap.org";
 
 // --- NOUVEAU: Hook de remplacement pour obtenir le rôle de l'utilisateur ---
 // EN PRODUCTION, VOUS DEVEZ REMPLACER CELA PAR VOTRE PROPRE LOGIQUE
@@ -178,6 +178,7 @@ const MissionForm = ({ mission, onSubmit, onCancel }) => {
         setFormData(prev => ({ ...prev, trajet_predefini: newTrajet }));
     };
 
+    // Fonction de géocodage mise à jour pour utiliser Nominatim
     const geocodeAddress = async (index, address) => {
         if (!address || address.trim() === '') {
             alert("Veuillez entrer un nom de ville ou une adresse.");
@@ -187,23 +188,39 @@ const MissionForm = ({ mission, onSubmit, onCancel }) => {
         setLoadingGeocode(prev => ({ ...prev, [index]: true }));
 
         try {
-            const url = `${GEOCODING_API_BASE_URL}/search/address/json?subscription-key=${AZURE_MAPS_API_KEY}&api-version=1.0&query=${encodeURIComponent(address)}`;
+            // Construction de l'URL pour l'API Nominatim
+            const url = `${NOMINATIM_API_BASE_URL}/search?format=json&q=${encodeURIComponent(address)}&limit=1&addressdetails=1`;
 
-            const response = await fetch(url);
+            const response = await fetch(url, {
+                headers: {
+                    'User-Agent': 'MissionApp/1.0' // Nominatim recommande de fournir un User-Agent
+                }
+            });
+            
             if (!response.ok) {
                 throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
             }
+            
             const data = await response.json();
 
-            if (data && data.results && data.results.length > 0) {
-                const firstResult = data.results[0].position;
+            if (data && data.length > 0) {
+                const firstResult = data[0];
+                const latitude = parseFloat(firstResult.lat);
+                const longitude = parseFloat(firstResult.lon);
+                
                 const newTrajet = [...formData.trajet_predefini];
                 newTrajet[index] = {
                     ...newTrajet[index],
-                    latitude: firstResult.lat,
-                    longitude: firstResult.lon,
+                    latitude: latitude,
+                    longitude: longitude,
                 };
                 setFormData(prev => ({ ...prev, trajet_predefini: newTrajet }));
+                
+                console.log(`Géocodage réussi pour "${address}":`, {
+                    latitude,
+                    longitude,
+                    display_name: firstResult.display_name
+                });
             } else {
                 alert(`Aucune coordonnée trouvée pour "${address}". Veuillez être plus précis.`);
                 const newTrajet = [...formData.trajet_predefini];

@@ -85,8 +85,11 @@ class TypeCollaborateurService:
                 TypeCollaborateur.nom.ilike(search_filter)
             )
         
-        # Compter le total
+        # Compter le total AVANT d'ajouter ORDER BY et pagination
         total = query.count()
+        
+        # Ajouter ORDER BY (OBLIGATOIRE pour MSSQL avec OFFSET/LIMIT)
+        query = query.order_by(TypeCollaborateur.nom)
         
         # Appliquer la pagination
         types_list = query.offset(skip).limit(limit).all()
@@ -261,9 +264,10 @@ class TypeCollaborateurService:
         
         search_filter = f"%{query.strip().upper()}%"
         
+        # Ajouter ORDER BY pour MSSQL même pour les requêtes simples avec LIMIT
         return db.query(TypeCollaborateur).filter(
             TypeCollaborateur.nom.ilike(search_filter)
-        ).limit(limit).all()
+        ).order_by(TypeCollaborateur.nom).limit(limit).all()
 
     @staticmethod
     def bulk_create_types_collaborateurs(

@@ -35,7 +35,6 @@ import useAnomalieActions from '../../hooks/useAnomalieActions';
 // Import useAuth from the AuthContext
 import { useAuth } from '../../contexts/AuthContext';
 
-
 const AnomalieGestion = () => {
   // Access authentication state and functions from AuthContext
   const { authReady, isAuthenticated, hasPermission } = useAuth();
@@ -67,11 +66,11 @@ const AnomalieGestion = () => {
   const [selectedAnomalie, setSelectedAnomalie] = useState(null);
   const [showBulkAction, setShowBulkAction] = useState(false);
   const [showStats, setShowStats] = useState(false);
-  const [showActionMenu, setShowActionMenu] = useState(null); // To control individual row action menu
+  const [showActionMenu, setShowActionMenu] = useState(null);
 
   // Use custom hook for anomaly actions
   const {
-    loadingAction, // Can be used for a global loading indicator for actions
+    loadingAction,
     handleBulkAction,
     handleAnomalieAction,
     handleUpdatePriorite,
@@ -79,16 +78,15 @@ const AnomalieGestion = () => {
     handleDeleteAnomalie,
   } = useAnomalieActions(refreshData, setSelectedAnomalie, setShowDetailModal);
 
-
   // Helper functions for styling and formatting (memoized for performance)
   const getStatutColor = useCallback((statut) => {
     switch (statut) {
       case 'NOUVELLE': return 'bg-blue-100 text-blue-800';
       case 'VUE': return 'bg-yellow-100 text-yellow-800';
       case 'EN_COURS': return 'bg-orange-100 text-orange-800';
-      case 'RESOLUE': return 'bg-green-100 text-green-800';
-      case 'IGNOREE': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'RESOLUE': return 'bg-emerald-100 text-emerald-800';
+      case 'IGNOREE': return 'bg-slate-100 text-slate-800';
+      default: return 'bg-slate-100 text-slate-800';
     }
   }, []);
 
@@ -97,8 +95,8 @@ const AnomalieGestion = () => {
       case 'CRITIQUE': return 'bg-red-100 text-red-800';
       case 'HAUTE': return 'bg-orange-100 text-orange-800';
       case 'MOYENNE': return 'bg-yellow-100 text-yellow-800';
-      case 'BASSE': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'BASSE': return 'bg-emerald-100 text-emerald-800';
+      default: return 'bg-slate-100 text-slate-800';
     }
   }, []);
 
@@ -132,7 +130,7 @@ const AnomalieGestion = () => {
 
   const renderPaginationButtons = () => {
     const buttons = [];
-    const maxButtons = 5; // Nombre maximum de boutons à afficher
+    const maxButtons = 5;
     let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
     let endPage = Math.min(totalPages, startPage + maxButtons - 1);
 
@@ -145,10 +143,10 @@ const AnomalieGestion = () => {
         <button
           key={i}
           onClick={() => setCurrentPage(i)}
-          className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+          className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium rounded-lg transition-colors ${
             i === currentPage
-              ? 'z-10 bg-indigo-50 border-indigo-500 text-indigo-600'
-              : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+              ? 'bg-blue-600 border-blue-600 text-white'
+              : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
           }`}
         >
           {i}
@@ -161,92 +159,133 @@ const AnomalieGestion = () => {
   // Render a loading state or login prompt if auth is not ready
   if (!authReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-        <p className="ml-4 text-gray-700">Chargement de l'authentification...</p>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+        <div className="flex flex-col items-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100">
+          <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-blue-600 mb-4"></div>
+          <p className="text-lg font-medium text-slate-700">Chargement de l'authentification...</p>
+        </div>
       </div>
     );
   }
 
   // If not authenticated, you might want to redirect to a login page
-  // For this example, we'll just show a message.
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100">
-        <p className="text-red-600 text-lg">Vous n'êtes pas authentifié. Veuillez vous connecter.</p>
-        {/* You might add a login button here or rely on the AppRouter to handle redirection */}
+      <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+        <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md">
+          <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+            <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold mb-2 text-slate-800">Non Authentifié</h3>
+          <p className="text-slate-600">Vous n'êtes pas authentifié. Veuillez vous connecter.</p>
+        </div>
       </div>
     );
   }
 
   // If authenticated but no permission to view anomalies
-  if (!hasPermission('anomalie:read')) { // Use the 'anomalie:read' permission
+  if (!hasPermission('anomalie:read')) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-red-50">
-        <div className="text-center p-8 bg-white rounded-lg shadow-md">
-          <div className="text-red-600 text-6xl mb-4">🚫</div>
-          <h2 className="text-2xl font-bold text-red-800 mb-2">Accès refusé</h2>
-          <p className="text-red-600">Vous n'avez pas les permissions nécessaires pour voir les anomalies.</p>
-          <p className="mt-2 text-sm text-gray-600">Contactez votre administrateur si vous pensez que c'est une erreur.</p>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+        <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md">
+          <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+            <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold mb-2 text-slate-800">Accès Refusé</h3>
+          <p className="text-slate-600">Vous n'avez pas les permissions nécessaires pour voir les anomalies.</p>
         </div>
       </div>
     );
   }
 
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+        <div className="flex flex-col items-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100">
+          <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-blue-600 mb-4"></div>
+          <p className="text-lg font-medium text-slate-700">Chargement des anomalies...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm p-6">
-        <h1 className="text-3xl font-bold text-gray-900">Gestion des Anomalies</h1>
-        <p className="mt-2 text-sm text-gray-500">
-          Visualisez, filtrez et gérez les anomalies détectées.
-        </p>
-      </div>
+    <div className="min-h-screen bg-slate-50 p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-slate-800 mb-2">Gestion des Anomalies</h1>
+          <p className="text-slate-600">Visualisez, filtrez et gérez les anomalies détectées</p>
+        </div>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        {/* Stats Section */}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-          <div className="bg-white overflow-hidden shadow rounded-lg px-4 py-5 sm:p-6 flex items-center justify-between">
-            <div>
-              <dt className="text-sm font-medium text-gray-500 truncate">Total Anomalies</dt>
-              <dd className="mt-1 text-3xl font-semibold text-gray-900">{stats.total_anomalies}</dd>
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-600">Total Anomalies</p>
+                <p className="text-2xl font-bold text-slate-900">{stats.total_anomalies}</p>
+              </div>
+              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                <AlertCircle className="h-6 w-6 text-blue-600" />
+              </div>
             </div>
-            <AlertCircle className="h-10 w-10 text-indigo-400" />
           </div>
-          <div className="bg-white overflow-hidden shadow rounded-lg px-4 py-5 sm:p-6 flex items-center justify-between">
-            <div>
-              <dt className="text-sm font-medium text-gray-500 truncate">Nouvelles</dt>
-              <dd className="mt-1 text-3xl font-semibold text-blue-600">{stats.nouvelles}</dd>
+          
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-600">Nouvelles</p>
+                <p className="text-2xl font-bold text-blue-600">{stats.nouvelles}</p>
+              </div>
+              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                <AlertTriangle className="h-6 w-6 text-blue-600" />
+              </div>
             </div>
-            <AlertTriangle className="h-10 w-10 text-blue-400" />
           </div>
-          <div className="bg-white overflow-hidden shadow rounded-lg px-4 py-5 sm:p-6 flex items-center justify-between">
-            <div>
-              <dt className="text-sm font-medium text-gray-500 truncate">En Cours</dt>
-              <dd className="mt-1 text-3xl font-semibold text-orange-600">{stats.en_cours}</dd>
+          
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-600">En Cours</p>
+                <p className="text-2xl font-bold text-orange-600">{stats.en_cours}</p>
+              </div>
+              <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                <Clock className="h-6 w-6 text-orange-600" />
+              </div>
             </div>
-            <Clock className="h-10 w-10 text-orange-400" />
           </div>
-          <div className="bg-white overflow-hidden shadow rounded-lg px-4 py-5 sm:p-6 flex items-center justify-between">
-            <div>
-              <dt className="text-sm font-medium text-gray-500 truncate">Résolues</dt>
-              <dd className="mt-1 text-3xl font-semibold text-green-600">{stats.resolues}</dd>
+          
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-600">Résolues</p>
+                <p className="text-2xl font-bold text-emerald-600">{stats.resolues}</p>
+              </div>
+              <div className="w-12 h-12 bg-emerald-100 rounded-lg flex items-center justify-center">
+                <CheckCircle className="h-6 w-6 text-emerald-600" />
+              </div>
             </div>
-            <CheckCircle className="h-10 w-10 text-green-400" />
           </div>
         </div>
 
-        {/* Filters and Actions */}
-        <div className="bg-white shadow rounded-lg p-6 mb-8">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center"><Filter className="mr-2 h-5 w-5"/> Filtres et Options</h2>
+        {/* Filtres */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div className="flex items-center gap-2 mb-6">
+            <Filter className="h-5 w-5 text-slate-600" />
+            <h2 className="text-lg font-semibold text-slate-800">Filtres et Recherche</h2>
+          </div>
+          
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             <div>
-              <label htmlFor="type-filter" className="block text-sm font-medium text-gray-700">Type</label>
+              <label htmlFor="type-filter" className="block text-sm font-medium mb-2 text-slate-700">Type</label>
               <select
                 id="type-filter"
-                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
                 value={filters.type}
                 onChange={(e) => handleFilterChange('type', e.target.value)}
               >
@@ -256,11 +295,12 @@ const AnomalieGestion = () => {
                 ))}
               </select>
             </div>
+            
             <div>
-              <label htmlFor="statut-filter" className="block text-sm font-medium text-gray-700">Statut</label>
+              <label htmlFor="statut-filter" className="block text-sm font-medium mb-2 text-slate-700">Statut</label>
               <select
                 id="statut-filter"
-                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
                 value={filters.statut}
                 onChange={(e) => handleFilterChange('statut', e.target.value)}
               >
@@ -270,11 +310,12 @@ const AnomalieGestion = () => {
                 ))}
               </select>
             </div>
+            
             <div>
-              <label htmlFor="priorite-filter" className="block text-sm font-medium text-gray-700">Priorité</label>
+              <label htmlFor="priorite-filter" className="block text-sm font-medium mb-2 text-slate-700">Priorité</label>
               <select
                 id="priorite-filter"
-                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
                 value={filters.priorite}
                 onChange={(e) => handleFilterChange('priorite', e.target.value)}
               >
@@ -284,184 +325,174 @@ const AnomalieGestion = () => {
                 ))}
               </select>
             </div>
+            
             <div>
-              <label htmlFor="mission-id-filter" className="block text-sm font-medium text-gray-700">ID Mission</label>
+              <label htmlFor="mission-id-filter" className="block text-sm font-medium mb-2 text-slate-700">ID Mission</label>
               <input
                 type="number"
                 id="mission-id-filter"
-                className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
                 value={filters.mission_id}
                 onChange={(e) => handleFilterChange('mission_id', e.target.value)}
                 placeholder="Ex: 123"
               />
             </div>
+            
             <div>
-              <label htmlFor="date-debut-filter" className="block text-sm font-medium text-gray-700">Date Début (depuis)</label>
+              <label htmlFor="date-debut-filter" className="block text-sm font-medium mb-2 text-slate-700">Date Début</label>
               <input
                 type="date"
                 id="date-debut-filter"
-                className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
                 value={filters.date_debut}
                 onChange={(e) => handleFilterChange('date_debut', e.target.value)}
               />
             </div>
+            
             <div>
-              <label htmlFor="date-fin-filter" className="block text-sm font-medium text-gray-700">Date Fin (jusqu'à)</label>
+              <label htmlFor="date-fin-filter" className="block text-sm font-medium mb-2 text-slate-700">Date Fin</label>
               <input
                 type="date"
                 id="date-fin-filter"
-                className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
                 value={filters.date_fin}
                 onChange={(e) => handleFilterChange('date_fin', e.target.value)}
               />
             </div>
           </div>
-          <div className="mt-6 flex justify-end space-x-3">
-            {selectedAnomalies.length > 0 && hasPermission('anomalie:bulk_update') && ( // Permission check for bulk action
-              <div className="relative">
-                <button
-                  onClick={() => setShowBulkAction(!showBulkAction)}
-                  className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                >
-                  Actions en lot ({selectedAnomalies.length}) <ChevronRight className="ml-2 -mr-1 h-5 w-5" />
-                </button>
-                {showBulkAction && (
-                  <div className="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10">
-                    <div className="py-1" role="menu" aria-orientation="vertical" aria-labelledby="options-menu">
-                      <button
-                        onClick={() => handleBulkAction(selectedAnomalies, 'marquer_vues')}
-                        className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                        role="menuitem"
-                      >
-                        <Eye className="mr-2 h-4 w-4" /> Marquer comme vues
-                      </button>
-                      <button
-                        onClick={() => handleBulkAction(selectedAnomalies, 'resoudre_toutes')}
-                        className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                        role="menuitem"
-                      >
-                        <CheckCircle className="mr-2 h-4 w-4" /> Résoudre toutes
-                      </button>
-                      <button
-                        onClick={() => handleBulkAction(selectedAnomalies, 'ignorer_toutes')}
-                        className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                        role="menuitem"
-                      >
-                        <XCircle className="mr-2 h-4 w-4" /> Ignorer toutes
-                      </button>
-                      <button
-                        onClick={() => handleBulkAction(selectedAnomalies, 'changer_priorite_lot')}
-                        className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                        role="menuitem"
-                      >
-                        <TrendingUp className="mr-2 h-4 w-4" /> Changer priorité
-                      </button>
-                    </div>
+        </div>
+
+        {/* Actions */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200">
+          <div className="p-6 border-b border-slate-200">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-slate-800">Actions</h2>
+              <div className="flex items-center gap-3">
+                {selectedAnomalies.length > 0 && hasPermission('anomalie:bulk_update') && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowBulkAction(!showBulkAction)}
+                      className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+                    >
+                      <MoreHorizontal className="w-4 h-4" />
+                      Actions en lot ({selectedAnomalies.length})
+                    </button>
+                    {showBulkAction && (
+                      <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-slate-200 z-10">
+                        <div className="py-2">
+                          <button
+                            onClick={() => handleBulkAction(selectedAnomalies, 'marquer_vues')}
+                            className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                          >
+                            <Eye className="mr-2 h-4 w-4" /> Marquer comme vues
+                          </button>
+                          <button
+                            onClick={() => handleBulkAction(selectedAnomalies, 'resoudre_toutes')}
+                            className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                          >
+                            <CheckCircle className="mr-2 h-4 w-4" /> Résoudre toutes
+                          </button>
+                          <button
+                            onClick={() => handleBulkAction(selectedAnomalies, 'ignorer_toutes')}
+                            className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                          >
+                            <XCircle className="mr-2 h-4 w-4" /> Ignorer toutes
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
+                
+               
+                
+                {hasPermission('anomalie:export') && (
+                  <button
+                    onClick={() => console.log('Export data')}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4" />
+                    Exporter
+                  </button>
+                )}
               </div>
-            )}
-            {hasPermission('anomalie:view_stats') && (
-              <button
-                onClick={() => setShowStats(!showStats)}
-                className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-              >
-                <BarChart3 className="mr-2 h-5 w-5" /> Afficher Statistiques
-              </button>
-            )}
-            {hasPermission('anomalie:export') && (
-              <button
-                onClick={() => console.log('Export data - implement API call here')}
-                className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-              >
-                <Download className="mr-2 h-5 w-5" /> Exporter
-              </button>
-            )}
+            </div>
           </div>
         </div>
 
-        {/* Anomalies Table Component */}
-        <AnomalieTable
-          anomalies={anomalies}
-          loading={loading || loadingAction} // Show loading if either data or action is loading
-          selectedAnomalies={selectedAnomalies}
-          handleSelectAll={handleSelectAll}
-          handleSelectAnomalie={handleSelectAnomalie}
-          handleSort={handleSort}
-          sortBy={sortBy}
-          sortOrder={sortOrder}
-          typesList={typesList}
-          statutsList={statutsList}
-          prioritesList={prioritesList}
-          formatDate={formatDate}
-          getStatutColor={getStatutColor}
-          getPrioriteColor={getPrioriteColor}
-          handleAnomalieAction={handleAnomalieAction}
-          setShowDetailModal={setShowDetailModal}
-          setSelectedAnomalie={setSelectedAnomalie}
-          showActionMenu={showActionMenu}
-          setShowActionMenu={setShowActionMenu}
-          hasPermission={hasPermission}
-          onUpdatePriorite={handleUpdatePriorite}
-          handleAddCommentaire={handleAddCommentaire}
-          onDeleteAnomalie={handleDeleteAnomalie}
-        />
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <nav
-              className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6"
-              aria-label="Pagination"
-            >
-              <div className="flex-1 flex justify-between sm:hidden">
-                <button
-                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                  disabled={currentPage === 1}
-                  className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
-                >
-                  <ChevronLeft className="h-5 w-5" /> Précédent
-                </button>
-                <button
-                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                  disabled={currentPage === totalPages}
-                  className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50"
-                >
-                  Suivant <ChevronRight className="h-5 w-5" />
-                </button>
+        {/* Tableau des Anomalies */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          {anomalies.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
+                <AlertCircle className="w-8 h-8 text-slate-400" />
               </div>
-              <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm text-gray-700">
-                    Affichage de <span className="font-medium">{(currentPage - 1) * perPage + 1}</span> à{' '}
-                    <span className="font-medium">{Math.min(currentPage * perPage, total)}</span> sur{' '}
-                    <span className="font-medium">{total}</span> résultats
-                  </p>
-                </div>
-                <div>
-                  <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                      disabled={currentPage === 1}
-                      className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50"
-                    >
-                      <span className="sr-only">Précédent</span>
-                      <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                    {renderPaginationButtons()}
-                    <button
-                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                      disabled={currentPage === totalPages}
-                      className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50"
-                    >
-                      <span className="sr-only">Suivant</span>
-                      <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                  </nav>
-                </div>
-              </div>
-            </nav>
+              <p className="text-slate-500">Aucune anomalie trouvée</p>
+            </div>
+          ) : (
+            <AnomalieTable
+              anomalies={anomalies}
+              loading={loading || loadingAction}
+              selectedAnomalies={selectedAnomalies}
+              handleSelectAll={handleSelectAll}
+              handleSelectAnomalie={handleSelectAnomalie}
+              handleSort={handleSort}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              typesList={typesList}
+              statutsList={statutsList}
+              prioritesList={prioritesList}
+              formatDate={formatDate}
+              getStatutColor={getStatutColor}
+              getPrioriteColor={getPrioriteColor}
+              handleAnomalieAction={handleAnomalieAction}
+              setShowDetailModal={setShowDetailModal}
+              setSelectedAnomalie={setSelectedAnomalie}
+              showActionMenu={showActionMenu}
+              setShowActionMenu={setShowActionMenu}
+              hasPermission={hasPermission}
+              onUpdatePriorite={handleUpdatePriorite}
+              handleAddCommentaire={handleAddCommentaire}
+              onDeleteAnomalie={handleDeleteAnomalie}
+            />
           )}
-      </main>
+        </div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1 || loading}
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  Précédent
+                </button>
+                
+                <span className="text-sm text-slate-600">
+                  Page {currentPage} sur {totalPages} • {total} éléments
+                </span>
+                
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages || loading}
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                >
+                  Suivant
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+              
+              <div className="hidden sm:flex items-center gap-2">
+                {renderPaginationButtons()}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Detail Modal */}
       <AnomalieDetailModal
@@ -480,54 +511,60 @@ const AnomalieGestion = () => {
         hasPermission={hasPermission}
       />
 
-      {/* Stats Modal (Simplified - you might want a more elaborate one) */}
+      {/* Stats Modal */}
       {showStats && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-500 bg-opacity-75 flex justify-center items-center">
-          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6">
-            <div className="flex justify-between items-center border-b pb-3 mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Statistiques des Anomalies</h3>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900 bg-opacity-50 flex justify-center items-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6">
+            <div className="flex justify-between items-center border-b border-slate-200 pb-4 mb-6">
+              <h3 className="text-xl font-semibold text-slate-800">Statistiques des Anomalies</h3>
               <button
                 onClick={() => setShowStats(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
               >
-                <XCircle className="w-6 h-6" />
+                <XCircle className="w-5 h-5" />
               </button>
             </div>
-            <div className="space-y-4">
-              <p className="text-sm font-medium text-gray-500">Total: <span className="font-semibold text-gray-900">{stats.total_anomalies}</span></p>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <h4 className="text-md font-semibold text-gray-800">Par Statut:</h4>
-                  <ul className="mt-2 text-sm text-gray-700 space-y-1">
-                    <li>Nouvelles: <span className="font-semibold">{stats.nouvelles}</span></li>
-                    <li>Vues: <span className="font-semibold">{stats.vues}</span></li>
-                    <li>En Cours: <span className="font-semibold">{stats.en_cours}</span></li>
-                    <li>Résolues: <span className="font-semibold">{stats.resolues}</span></li>
-                    <li>Ignorées: <span className="font-semibold">{stats.ignorees}</span></li>
-                  </ul>
-                </div>
-                <div>
-                  <h4 className="text-md font-semibold text-gray-800">Par Type:</h4>
-                  <ul className="mt-2 text-sm text-gray-700 space-y-1">
-                    {Object.entries(stats.par_type || {}).map(([type, count]) => (
-                      <li key={type}>{typesList.find(t => t.value === type)?.label || type}: <span className="font-semibold">{count}</span></li>
-                    ))}
-                  </ul>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <h4 className="text-lg font-semibold text-slate-800 mb-3">Par Statut</h4>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                    <span className="text-slate-700">Nouvelles</span>
+                    <span className="font-semibold text-blue-600">{stats.nouvelles}</span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 bg-yellow-50 rounded-lg">
+                    <span className="text-slate-700">Vues</span>
+                    <span className="font-semibold text-yellow-600">{stats.vues}</span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 bg-orange-50 rounded-lg">
+                    <span className="text-slate-700">En Cours</span>
+                    <span className="font-semibold text-orange-600">{stats.en_cours}</span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 bg-emerald-50 rounded-lg">
+                    <span className="text-slate-700">Résolues</span>
+                    <span className="font-semibold text-emerald-600">{stats.resolues}</span>
+                  </div>
                 </div>
               </div>
-              <div className="mt-4">
-                  <h4 className="text-md font-semibold text-gray-800">Par Priorité:</h4>
-                  <ul className="mt-2 text-sm text-gray-700 space-y-1">
-                    {Object.entries(stats.par_priorite || {}).map(([priorite, count]) => (
-                      <li key={priorite}>{prioritesList.find(p => p.value === priorite)?.label || priorite}: <span className="font-semibold">{count}</span></li>
-                    ))}
-                  </ul>
+              
+              <div>
+                <h4 className="text-lg font-semibold text-slate-800 mb-3">Par Type</h4>
+                <div className="space-y-2">
+                  {Object.entries(stats.par_type || {}).map(([type, count]) => (
+                    <div key={type} className="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
+                      <span className="text-slate-700">{typesList.find(t => t.value === type)?.label || type}</span>
+                      <span className="font-semibold text-slate-800">{count}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
+            
             <div className="mt-6 flex justify-end">
               <button
                 onClick={() => setShowStats(false)}
-                className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
               >
                 Fermer
               </button>

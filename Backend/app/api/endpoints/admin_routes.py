@@ -77,26 +77,13 @@ async def list_directions(
     page: int = Query(1, ge=1, description="Numéro de page"),
     size: int = Query(10, ge=1, le=100, description="Nombre d'éléments par page"),
     nom: Optional[str] = Query(None, description="Filtrer par nom"),
-    annee: Optional[int] = Query(None, description="Filtrer par année"),
-    mois: Optional[str] = Query(None, description="Filtrer par mois"),
     db: Session = Depends(get_db),
     current_user: Utilisateur = Depends(admin_required)
 ):
     """Lister les directions avec pagination et filtres"""
     skip = (page - 1) * size
     
-    # Convertir mois en int si fourni
-    mois_int = None
-    if mois:
-        try:
-            mois_int = int(mois)
-        except ValueError:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Le mois doit être un nombre entre 1 et 12"
-            )
-    
-    filters = DirectionFilter(nom=nom, annee=annee, mois=mois_int)
+    filters = DirectionFilter(nom=nom)
     directions, total = AdminService.get_directions(db, skip=skip, limit=size, filters=filters)
     
     # Ajouter les statistiques pour chaque direction
@@ -160,6 +147,7 @@ async def bulk_delete_directions(
         failed_ids=failed_ids,
         errors=errors
     )
+
 
 # ====================================================================
 # Routes Utilisateur CRUD

@@ -74,22 +74,18 @@ async def get_my_missions(
 @router.get("/missions/{mission_id}", response_model=MissionDetailResponse)
 async def get_my_mission(
     mission_id: int,
-    current_user: Annotated[Utilisateur, Depends(get_current_active_user)],
     collaborateur: Annotated[Collaborateur, Depends(get_current_collaborateur)],
     db: Annotated[Session, Depends(get_db)]
 ):
     """Obtenir les détails d'une mission spécifique"""
     service = CollaborateurService(db)
     
-    # Vérifier l'accès à la mission
-    await check_collaborateur_mission_access(mission_id, current_user, db)
-    
     mission = service.get_mission_by_id(mission_id, collaborateur.id)
     
     if not mission:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Mission non trouvée"
+            detail="Mission non trouvée ou vous n'y avez pas accès"
         )
     
     return MissionDetailResponse(mission=mission)
@@ -185,7 +181,6 @@ async def get_mission_affectation(
     service = CollaborateurService(db)
     
     # Vérifier l'accès à la mission
-    await check_collaborateur_mission_access(mission_id, current_user, db)
     
     affectation = service.get_mission_affectation(mission_id, collaborateur.id)
     

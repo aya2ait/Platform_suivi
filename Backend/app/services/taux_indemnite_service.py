@@ -1,7 +1,8 @@
-# app/services/taux_indemnite_service.py
+# app/services/taux_indemnite_service.py - Version without raw SQL
 from typing import Optional, List
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 from sqlalchemy import and_, func
+from sqlalchemy.exc import OperationalError, TimeoutError, DatabaseError
 from fastapi import HTTPException, status
 from app.models.models import TauxIndemnite, TypeCollaborateur, Collaborateur, Directeur
 from app.schemas.taux_indemnite_schemas import (
@@ -13,8 +14,43 @@ from app.schemas.taux_indemnite_schemas import (
 )
 from app.core.exceptions import ValidationError, NotFoundError
 import logging
+import time
+from functools import wraps
 
 logger = logging.getLogger(__name__)
+
+def retry_on_db_error(max_retries: int = 3, delay: float = 0.5):
+    """Decorator to retry database operations on connection errors"""
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            last_exception = None
+            
+            for attempt in range(max_retries):
+                try:
+                    return func(*args, **kwargs)
+                except (OperationalError, TimeoutError, DatabaseError) as e:
+                    last_exception = e
+                    logger.warning(f"Database error on attempt {attempt + 1}/{max_retries}: {e}")
+                    
+                    if attempt < max_retries - 1:
+                        time.sleep(delay * (attempt + 1))  # Exponential backoff
+                        continue
+                    else:
+                        break
+                except Exception as e:
+                    # Don't retry on non-database errors
+                    raise e
+            
+            # If we get here, all retries failed
+            logger.error(f"All {max_retries} database retry attempts failed: {last_exception}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=f"Database connection failed after {max_retries} attempts"
+            )
+        
+        return wrapper
+    return decorator
 
 class TauxIndemniteService:
     """Service pour gérer les taux d'indemnités"""
@@ -65,6 +101,7 @@ class TauxIndemniteService:
             )
 
     @staticmethod
+    @retry_on_db_error(max_retries=3, delay=0.5)
     def get_taux_indemnites(
         db: Session,
         current_directeur: Directeur,
@@ -73,40 +110,99 @@ class TauxIndemniteService:
         type_collaborateur_id: Optional[int] = None
     ) -> TauxIndemniteListResponse:
         """Récupérer la liste des taux d'indemnités"""
+        
+        logger.info(f"Starting get_taux_indemnites: skip={skip}, limit={limit}")
+        
         try:
-            query = db.query(TauxIndemnite).options(
-                joinedload(TauxIndemnite.type_collaborateur_rel)
-            )
+            # Test database connection with a simple ORM query instead of raw SQL
+            test_count = db.query(TypeCollaborateur).count()
+            logger.info(f"Database connection test passed - found {test_count} types")
             
-            # Filtrer par type de collaborateur si spécifié
+            # Build the base query for counting
+            count_query = db.query(TauxIndemnite)
             if type_collaborateur_id:
-                query = query.filter(TauxIndemnite.type_collaborateur_id == type_collaborateur_id)
+                count_query = count_query.filter(TauxIndemnite.type_collaborateur_id == type_collaborateur_id)
             
-            # Compter le total
-            total = query.count()
+            # Get total count
+            logger.info("Executing count query...")
+            total = count_query.count()
+            logger.info(f"Total count: {total}")
             
-            # Pagination
-            items = query.offset(skip).limit(limit).all()
+            # Build the main query separately
+            main_query = db.query(TauxIndemnite).order_by(TauxIndemnite.id)
+            if type_collaborateur_id:
+                main_query = main_query.filter(TauxIndemnite.type_collaborateur_id == type_collaborateur_id)
             
-            # Convertir en réponse
+            # Apply pagination
+            logger.info("Executing main query with pagination...")
+            items = main_query.offset(skip).limit(limit).all()
+            logger.info(f"Retrieved {len(items)} items")
+            
+            # Convert to response format WITHOUT eager loading relations
             response_items = []
             for item in items:
-                response_item = TauxIndemniteService._to_response_with_relations(db, item)
-                response_items.append(response_item)
+                try:
+                    # Load type_collaborateur separately for each item
+                    type_collaborateur = db.query(TypeCollaborateur).filter(
+                        TypeCollaborateur.id == item.type_collaborateur_id
+                    ).first()
+                    
+                    response_item = TauxIndemniteResponse(
+                        id=item.id,
+                        type_collaborateur_id=item.type_collaborateur_id,
+                        tauxDejeuner=item.tauxDejeuner,
+                        tauxDinner=item.tauxDinner,
+                        tauxAccouchement=item.tauxAccouchement,
+                        created_at=item.created_at,
+                        updated_at=item.updated_at,
+                        type_collaborateur_nom=type_collaborateur.nom if type_collaborateur else None
+                    )
+                    response_items.append(response_item)
+                    
+                except Exception as item_error:
+                    logger.warning(f"Error processing item {item.id}: {item_error}")
+                    # Add item without type name as fallback
+                    response_item = TauxIndemniteResponse(
+                        id=item.id,
+                        type_collaborateur_id=item.type_collaborateur_id,
+                        tauxDejeuner=item.tauxDejeuner,
+                        tauxDinner=item.tauxDinner,
+                        tauxAccouchement=item.tauxAccouchement,
+                        created_at=item.created_at,
+                        updated_at=item.updated_at,
+                        type_collaborateur_nom=None
+                    )
+                    response_items.append(response_item)
+            
+            # Calculate pagination info safely
+            pages = (total + limit - 1) // limit if limit > 0 else 1
+            current_page = skip // limit + 1 if limit > 0 else 1
+            
+            logger.info(f"Successfully processed {len(response_items)} items")
             
             return TauxIndemniteListResponse(
                 items=response_items,
                 total=total,
-                page=skip // limit + 1 if limit > 0 else 1,
+                page=current_page,
                 size=limit,
-                pages=(total + limit - 1) // limit if limit > 0 else 1
+                pages=pages
             )
             
+        except HTTPException:
+            # Re-raise HTTP exceptions (like those from the retry decorator)
+            raise
+        except (OperationalError, TimeoutError, DatabaseError) as e:
+            logger.error(f"Database connection error: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database connection temporarily unavailable"
+            )
         except Exception as e:
-            logger.error(f"Erreur lors de la récupération des taux d'indemnités: {e}")
+            logger.error(f"Unexpected error in get_taux_indemnites: {str(e)}")
+            logger.error(f"Error type: {type(e).__name__}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Erreur lors de la récupération des taux d'indemnités"
+                detail=f"Internal server error: {str(e)}"
             )
 
     @staticmethod
@@ -117,20 +213,32 @@ class TauxIndemniteService:
     ) -> TauxIndemniteDetailResponse:
         """Récupérer un taux d'indemnité par ID"""
         try:
-            taux = db.query(TauxIndemnite).options(
-                joinedload(TauxIndemnite.type_collaborateur_rel),
-                joinedload(TauxIndemnite.collaborateurs)
-            ).filter(TauxIndemnite.id == taux_id).first()
+            taux = db.query(TauxIndemnite).filter(TauxIndemnite.id == taux_id).first()
             
             if not taux:
                 raise NotFoundError("Taux d'indemnité non trouvé")
+            
+            # Load type_collaborateur separately
+            type_collaborateur = db.query(TypeCollaborateur).filter(
+                TypeCollaborateur.id == taux.type_collaborateur_id
+            ).first()
             
             # Compter les collaborateurs utilisant ce taux
             collaborateurs_count = db.query(func.count(Collaborateur.id)).filter(
                 Collaborateur.taux_indemnite_id == taux_id
             ).scalar() or 0
             
-            response = TauxIndemniteService._to_response_with_relations(db, taux)
+            # Create response manually
+            response = TauxIndemniteResponse(
+                id=taux.id,
+                type_collaborateur_id=taux.type_collaborateur_id,
+                tauxDejeuner=taux.tauxDejeuner,
+                tauxDinner=taux.tauxDinner,
+                tauxAccouchement=taux.tauxAccouchement,
+                created_at=taux.created_at,
+                updated_at=taux.updated_at,
+                type_collaborateur_nom=type_collaborateur.nom if type_collaborateur else None
+            )
             
             # Convertir en réponse détaillée
             detail_response = TauxIndemniteDetailResponse(
@@ -271,13 +379,32 @@ class TauxIndemniteService:
     @staticmethod
     def _to_response_with_relations(db: Session, taux: TauxIndemnite) -> TauxIndemniteResponse:
         """Convertir un modèle TauxIndemnite en réponse avec relations"""
-        return TauxIndemniteResponse(
-            id=taux.id,
-            type_collaborateur_id=taux.type_collaborateur_id,
-            tauxDejeuner=taux.tauxDejeuner,
-            tauxDinner=taux.tauxDinner,
-            tauxAccouchement=taux.tauxAccouchement,
-            created_at=taux.created_at,
-            updated_at=taux.updated_at,
-            type_collaborateur_nom=taux.type_collaborateur_rel.nom if taux.type_collaborateur_rel else None
-        )
+        try:
+            # Load type_collaborateur separately
+            type_collaborateur = db.query(TypeCollaborateur).filter(
+                TypeCollaborateur.id == taux.type_collaborateur_id
+            ).first()
+            
+            return TauxIndemniteResponse(
+                id=taux.id,
+                type_collaborateur_id=taux.type_collaborateur_id,
+                tauxDejeuner=taux.tauxDejeuner,
+                tauxDinner=taux.tauxDinner,
+                tauxAccouchement=taux.tauxAccouchement,
+                created_at=taux.created_at,
+                updated_at=taux.updated_at,
+                type_collaborateur_nom=type_collaborateur.nom if type_collaborateur else None
+            )
+        except Exception as e:
+            logger.error(f"Erreur lors de la conversion de la réponse: {e}")
+            # Fallback response without relation
+            return TauxIndemniteResponse(
+                id=taux.id,
+                type_collaborateur_id=taux.type_collaborateur_id,
+                tauxDejeuner=taux.tauxDejeuner,
+                tauxDinner=taux.tauxDinner,
+                tauxAccouchement=taux.tauxAccouchement,
+                created_at=taux.created_at,
+                updated_at=taux.updated_at,
+                type_collaborateur_nom=None
+            )

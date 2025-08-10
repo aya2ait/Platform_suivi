@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from typing import Annotated, Optional, List
 from app.core.database import get_db
 from app.core.auth_dependencies import get_current_directeur, check_rate_limit
-from app.models.models import Directeur
+from app.models.models import Directeur, TypeCollaborateur  # Add TypeCollaborateur import
 from app.services.taux_indemnite_service import TauxIndemniteService
 from app.schemas.taux_indemnite_schemas import (
     TauxIndemniteCreate,
@@ -14,6 +14,10 @@ from app.schemas.taux_indemnite_schemas import (
     TauxIndemniteDetailResponse
 )
 from app.core.exceptions import NotFoundError, ValidationError
+import logging
+import time
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/taux-indemnites",
@@ -68,9 +72,54 @@ async def get_taux_indemnites(
     - **limit**: Nombre maximum d'éléments à retourner
     - **type_collaborateur_id**: Filtrer par type de collaborateur (optionnel)
     """
-    return TauxIndemniteService.get_taux_indemnites(
-        db, current_directeur, skip, limit, type_collaborateur_id
-    )
+    start_time = time.time()
+    
+    try:
+        logger.info(f"GET /taux-indemnites - Start: skip={skip}, limit={limit}, type_id={type_collaborateur_id}")
+        logger.info(f"Current director: {current_directeur.id if current_directeur else 'None'}")
+        
+        # Test database connection using ORM query instead of raw SQL
+        try:
+            db.query(TypeCollaborateur).count()
+            logger.info("Database connection test successful")
+        except Exception as db_error:
+            logger.error(f"Database connection test failed: {db_error}")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database connection failed"
+            )
+        
+        result = TauxIndemniteService.get_taux_indemnites(
+            db, current_directeur, skip, limit, type_collaborateur_id
+        )
+        
+        processing_time = (time.time() - start_time) * 1000
+        logger.info(f"GET /taux-indemnites - Success: {len(result.items)} items, {processing_time:.2f}ms")
+        
+        return result
+        
+    except HTTPException:
+        # Re-raise HTTP exceptions
+        processing_time = (time.time() - start_time) * 1000
+        logger.error(f"GET /taux-indemnites - HTTP Exception after {processing_time:.2f}ms")
+        raise
+    except Exception as e:
+        processing_time = (time.time() - start_time) * 1000
+        logger.error(f"GET /taux-indemnites - Unexpected error after {processing_time:.2f}ms: {e}")
+        logger.error(f"Error type: {type(e).__name__}")
+        
+        # Check if it's a database-related error
+        error_str = str(e).lower()
+        if any(keyword in error_str for keyword in ['connection', 'timeout', 'database', 'sql']):
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=f"Database error: {str(e)}"
+            )
+        
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Internal server error: {str(e)}"
+        )
 
 @router.get(
     "/{taux_id}",

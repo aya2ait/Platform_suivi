@@ -179,6 +179,10 @@ const AffectationListe = () => {
     loadReferenceData();
   };
 
+  const applyFilters = () => {
+    setPagination(prev => ({ ...prev, page: 1 }));
+  };
+
   // Formatage des données
   const formatCurrency = (amount) => {
     const numAmount = parseFloat(amount) || 0;
@@ -198,7 +202,7 @@ const AffectationListe = () => {
       case 'VALIDEE': return 'bg-green-100 text-green-800';
       case 'REJETEE': return 'bg-red-100 text-red-800';
       case 'EN_ATTENTE': return 'bg-yellow-100 text-yellow-800';
-      default: return 'bg-gray-100 text-gray-800';
+      default: return 'bg-slate-100 text-slate-800';
     }
   };
 
@@ -241,31 +245,52 @@ const AffectationListe = () => {
   // Affichage du gestionnaire d'affectation
   if (showManager && selectedAffectationId) {
     return (
-      <div>
-        {/* Bouton de retour */}
-        <div className="mb-4">
-          <button
-            onClick={handleBackToList}
-            className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Retour à la liste
-          </button>
+      <div className="min-h-screen bg-slate-50 p-6">
+        <div className="max-w-7xl mx-auto">
+          {/* Bouton de retour */}
+          <div className="mb-6">
+            <button
+              onClick={handleBackToList}
+              className="inline-flex items-center px-4 py-2.5 border border-slate-300 rounded-lg shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Retour à la liste
+            </button>
+          </div>
+          
+          {/* Composant AffectationManager */}
+          <AffectationManager 
+            affectationId={selectedAffectationId}
+            onBack={handleBackToList}
+          />
         </div>
-        
-        {/* Composant AffectationManager */}
-        <AffectationManager 
-          affectationId={selectedAffectationId}
-          onBack={handleBackToList}
-        />
       </div>
     );
   }
 
   if (loading && affectations.length === 0) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+        <div className="flex flex-col items-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100">
+          <div className="animate-spin rounded-full h-12 w-12 border-2 border-slate-200 border-t-blue-600 mb-4"></div>
+          <p className="text-lg font-medium text-slate-700">Chargement...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
+        <div className="text-center p-8 rounded-2xl shadow-xl bg-white border border-slate-100 max-w-md">
+          <div className="w-16 h-16 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
+            <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+          </div>
+          <h3 className="text-xl font-semibold mb-2 text-slate-800">Erreur</h3>
+          <p className="text-slate-600">{error}</p>
+        </div>
       </div>
     );
   }
@@ -274,277 +299,281 @@ const AffectationListe = () => {
   const displayStats = statistics || calculateLocalStatistics();
 
   return (
-    <div className="max-w-7xl mx-auto p-6">
-      {/* En-tête avec statistiques */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-6">Gestion des Affectations</h1>
-        
+    <div className="min-h-screen bg-slate-50 p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-slate-800 mb-2">Gestion des Affectations</h1>
+          <p className="text-slate-600">Gérez les affectations et leur validation</p>
+        </div>
+
+        {/* Statistiques */}
         {displayStats && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div className="bg-white rounded-lg shadow p-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
               <div className="flex items-center">
-                <FileText className="h-8 w-8 text-blue-600" />
+                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <FileText className="h-6 w-6 text-blue-600" />
+                </div>
                 <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Total</p>
-                  <p className="text-2xl font-semibold text-gray-900">{displayStats.total || 0}</p>
+                  <p className="text-sm font-medium text-slate-600">Total</p>
+                  <p className="text-2xl font-bold text-slate-800">{displayStats.total || 0}</p>
                 </div>
               </div>
             </div>
-            <div className="bg-white rounded-lg shadow p-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
               <div className="flex items-center">
-                <Clock className="h-8 w-8 text-yellow-600" />
+                <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                  <Clock className="h-6 w-6 text-yellow-600" />
+                </div>
                 <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">En attente</p>
-                  <p className="text-2xl font-semibold text-gray-900">{displayStats.en_attente || 0}</p>
+                  <p className="text-sm font-medium text-slate-600">En attente</p>
+                  <p className="text-2xl font-bold text-slate-800">{displayStats.en_attente || 0}</p>
                 </div>
               </div>
             </div>
-            <div className="bg-white rounded-lg shadow p-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
               <div className="flex items-center">
-                <Check className="h-8 w-8 text-green-600" />
+                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                  <Check className="h-6 w-6 text-green-600" />
+                </div>
                 <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Validées</p>
-                  <p className="text-2xl font-semibold text-gray-900">{displayStats.validees || 0}</p>
+                  <p className="text-sm font-medium text-slate-600">Validées</p>
+                  <p className="text-2xl font-bold text-slate-800">{displayStats.validees || 0}</p>
                 </div>
               </div>
             </div>
-            <div className="bg-white rounded-lg shadow p-6">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
               <div className="flex items-center">
-                <X className="h-8 w-8 text-red-600" />
+                <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                  <X className="h-6 w-6 text-red-600" />
+                </div>
                 <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Rejetées</p>
-                  <p className="text-2xl font-semibold text-gray-900">{displayStats.rejetees || 0}</p>
+                  <p className="text-sm font-medium text-slate-600">Rejetées</p>
+                  <p className="text-2xl font-bold text-slate-800">{displayStats.rejetees || 0}</p>
                 </div>
               </div>
             </div>
           </div>
         )}
-      </div>
 
-      {/* Filtres */}
-      <div className="bg-white rounded-lg shadow mb-6 p-6">
-        <div className="flex items-center mb-4">
-          <Filter className="h-5 w-5 text-gray-400 mr-2" />
-          <h3 className="text-lg font-medium text-gray-900">Filtres</h3>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Statut</label>
-            <select
-              value={filters.statut_validation}
-              onChange={(e) => handleFilterChange('statut_validation', e.target.value)}
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            >
-              <option value="">Tous les statuts</option>
-              <option value="EN_ATTENTE">En attente</option>
-              <option value="VALIDEE">Validée</option>
-              <option value="REJETEE">Rejetée</option>
-            </select>
+        {/* Filtres */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+          <div className="flex items-center mb-4">
+            <Filter className="h-5 w-5 text-slate-400 mr-2" />
+            <h3 className="text-lg font-semibold text-slate-800">Filtres</h3>
           </div>
           
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Collaborateur</label>
-            <select
-              value={filters.collaborateur_id}
-              onChange={(e) => handleFilterChange('collaborateur_id', e.target.value)}
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            >
-              <option value="">Tous les collaborateurs</option>
-              {collaborateurs.map(collab => (
-                <option key={collab.id} value={collab.id}>
-                  {collab.nom || 'N/A'} ({collab.matricule || 'N/A'})
-                </option>
-              ))}
-            </select>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Mission</label>
-            <select
-              value={filters.mission_id}
-              onChange={(e) => handleFilterChange('mission_id', e.target.value)}
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            >
-              <option value="">Toutes les missions</option>
-              {missions.map(mission => (
-                <option key={mission.id} value={mission.id}>
-                  {mission.objet || 'N/A'}
-                </option>
-              ))}
-            </select>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Date début</label>
-            <input
-              type="date"
-              value={filters.date_debut}
-              onChange={(e) => handleFilterChange('date_debut', e.target.value)}
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            />
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Date fin</label>
-            <input
-              type="date"
-              value={filters.date_fin}
-              onChange={(e) => handleFilterChange('date_fin', e.target.value)}
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            />
-          </div>
-        </div>
-      </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 items-end">
+            <div>
+              <label className="block text-sm font-medium mb-2 text-slate-700">Statut</label>
+              <select
+                value={filters.statut_validation}
+                onChange={(e) => handleFilterChange('statut_validation', e.target.value)}
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+              >
+                <option value="">Tous les statuts</option>
+                <option value="EN_ATTENTE">En attente</option>
+                <option value="VALIDEE">Validée</option>
+                <option value="REJETEE">Rejetée</option>
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium mb-2 text-slate-700">Collaborateur</label>
+              <select
+                value={filters.collaborateur_id}
+                onChange={(e) => handleFilterChange('collaborateur_id', e.target.value)}
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+              >
+                <option value="">Tous les collaborateurs</option>
+                {collaborateurs.map(collab => (
+                  <option key={collab.id} value={collab.id}>
+                    {collab.nom || 'N/A'} ({collab.matricule || 'N/A'})
+                  </option>
+                ))}
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium mb-2 text-slate-700">Mission</label>
+              <select
+                value={filters.mission_id}
+                onChange={(e) => handleFilterChange('mission_id', e.target.value)}
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+              >
+                <option value="">Toutes les missions</option>
+                {missions.map(mission => (
+                  <option key={mission.id} value={mission.id}>
+                    {mission.objet || 'N/A'}
+                  </option>
+                ))}
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium mb-2 text-slate-700">Date début</label>
+              <input
+                type="date"
+                value={filters.date_debut}
+                onChange={(e) => handleFilterChange('date_debut', e.target.value)}
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium mb-2 text-slate-700">Date fin</label>
+              <input
+                type="date"
+                value={filters.date_fin}
+                onChange={(e) => handleFilterChange('date_fin', e.target.value)}
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm"
+              />
+            </div>
 
-      {/* Messages d'erreur */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4 mb-6">
-          <div className="flex">
-            <X className="h-5 w-5 text-red-400" />
-            <div className="ml-3">
-              <h3 className="text-sm font-medium text-red-800">Erreur</h3>
-              <div className="mt-2 text-sm text-red-700">{error}</div>
+            <div>
+              <button 
+                onClick={applyFilters} 
+                className="w-full px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+              >
+                <Search className="w-4 h-4" />
+                Rechercher
+              </button>
             </div>
           </div>
         </div>
-      )}
 
-      {/* Table des affectations */}
-      <div className="bg-white shadow rounded-lg">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-medium text-gray-900">
-            Affectations ({pagination.total})
-          </h3>
-        </div>
-        
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Collaborateur
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Mission
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Montant calculé
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Statut
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Date création
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {affectations.map((affectation) => (
-                <tr key={affectation.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <Users className="h-5 w-5 text-gray-400 mr-3" />
-                      <div>
-                        <div className="text-sm font-medium text-gray-900">
-                          {affectation.collaborateur?.nom || 'N/A'}
+        {/* Table des affectations */}
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200">
+            <h3 className="text-lg font-semibold text-slate-800">
+              Affectations ({pagination.total})
+            </h3>
+          </div>
+          
+          {affectations.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
+                <FileText className="w-8 h-8 text-slate-400" />
+              </div>
+              <p className="text-slate-500">Aucune affectation trouvée</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200">
+                <thead className="bg-slate-800">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
+                      Collaborateur
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
+                      Mission
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
+                      Montant calculé
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
+                      Statut
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">
+                      Date création
+                    </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-white uppercase tracking-wider">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-slate-200">
+                  {affectations.map((affectation) => (
+                    <tr key={affectation.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center">
+                          <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                            <Users className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <div>
+                            <div className="text-sm font-medium text-slate-900">
+                              {affectation.collaborateur?.nom || 'N/A'}
+                            </div>
+                            <div className="text-sm text-slate-500">
+                              {affectation.collaborateur?.matricule || 'N/A'}
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-sm text-gray-500">
-                          {affectation.collaborateur?.matricule || 'N/A'}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center">
+                          <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                            <Briefcase className="h-5 w-5 text-purple-600" />
+                          </div>
+                          <div>
+                            <div className="text-sm font-medium text-slate-900 max-w-xs truncate">
+                              {affectation.mission?.objet || 'N/A'}
+                            </div>
+                            <div className="text-sm text-slate-500">
+                              {formatDate(affectation.mission?.date_debut)} - {formatDate(affectation.mission?.date_fin)}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center">
-                      <Briefcase className="h-5 w-5 text-gray-400 mr-3" />
-                      <div>
-                        <div className="text-sm font-medium text-gray-900 max-w-xs truncate">
-                          {affectation.mission?.objet || 'N/A'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center">
+                          <DollarSign className="h-5 w-5 text-slate-400 mr-2" />
+                          <span className="text-sm font-medium text-slate-900">
+                            {formatCurrency(affectation.montant_calcule)}
+                          </span>
                         </div>
-                        <div className="text-sm text-gray-500">
-                          {formatDate(affectation.mission?.date_debut)} - {formatDate(affectation.mission?.date_fin)}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <DollarSign className="h-5 w-5 text-gray-400 mr-2" />
-                      <span className="text-sm font-medium text-gray-900">
-                        {formatCurrency(affectation.montant_calcule)}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(affectation.statut_validation)}`}>
-                      {getStatusText(affectation.statut_validation)}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {formatDate(affectation.created_at)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <button
-                      onClick={() => handleViewAffectation(affectation.id)}
-                      className="text-blue-600 hover:text-blue-900 inline-flex items-center"
-                    >
-                      <Eye className="h-4 w-4 mr-1" />
-                      Gérer
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(affectation.statut_validation)}`}>
+                          {getStatusText(affectation.statut_validation)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                        {formatDate(affectation.created_at)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button
+                          onClick={() => handleViewAffectation(affectation.id)}
+                          className="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-colors inline-flex items-center"
+                          title="Gérer"
+                        >
+                          <Eye className="h-4 w-4 mr-1" />
+                          Gérer
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* Pagination */}
         {pagination.total_pages > 1 && (
-          <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
-            <div className="flex-1 flex justify-between sm:hidden">
-              <button
-                onClick={() => handlePageChange(pagination.page - 1)}
-                disabled={pagination.page <= 1}
-                className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-              >
-                Précédent
-              </button>
-              <button
-                onClick={() => handlePageChange(pagination.page + 1)}
-                disabled={pagination.page >= pagination.total_pages}
-                className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-              >
-                Suivant
-              </button>
-            </div>
-            <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm text-gray-700">
-                  Page <span className="font-medium">{pagination.page}</span> sur{' '}
-                  <span className="font-medium">{pagination.total_pages}</span> ({pagination.total} résultats)
-                </p>
-              </div>
-              <div>
-                <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
-                  <button
-                    onClick={() => handlePageChange(pagination.page - 1)}
-                    disabled={pagination.page <= 1}
-                    className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
-                  >
-                    <ChevronLeft className="h-5 w-5" />
-                  </button>
-                  <button
-                    onClick={() => handlePageChange(pagination.page + 1)}
-                    disabled={pagination.page >= pagination.total_pages}
-                    className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
-                  >
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
-                </nav>
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={() => handlePageChange(pagination.page - 1)}
+                  disabled={pagination.page <= 1 || loading}
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  Précédent
+                </button>
+                <span className="text-sm text-slate-600">
+                  Page {pagination.page} sur {pagination.total_pages} • {pagination.total} éléments
+                </span>
+                <button
+                  onClick={() => handlePageChange(pagination.page + 1)}
+                  disabled={pagination.page >= pagination.total_pages || loading}
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                >
+                  Suivant
+                  <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
             </div>
           </div>
