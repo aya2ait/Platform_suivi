@@ -15,7 +15,7 @@ from math import radians, cos, sin, asin, sqrt, atan2, degrees
 
 # Configuration
 DATABASE_URL = os.getenv("DATABASE_URL", "mysql+pymysql://root:@localhost/ONEE_SuiviDeplacements")
-IOT_HUB_CONNECTION_STRING = "HostName=myapp.azure-devices.net;DeviceId=mydvice;SharedAccessKey=UUbh46y0uYnYdbG5YDkKC1/7lTBQmzcjCFbTf4a4fXE="
+IOT_HUB_CONNECTION_STRING = os.getenv("IOT_HUB_CONNECTION_STRING", "")
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)

@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import pymysql
 from sqlalchemy import create_engine, text, MetaData, Table, Column, Integer, String, Text, DateTime, Numeric, Boolean, ForeignKey
@@ -17,18 +18,18 @@ logger = logging.getLogger(__name__)
 # MySQL (source)
 MYSQL_CONFIG = {
     'host': 'localhost',
-    'user': 'root',
-    'password': '',  # votre mot de passe MySQL
+    'user': os.getenv('MYSQL_USER', 'root'),
+    'password': os.getenv('MYSQL_PASSWORD', ''),  # votre mot de passe MySQL
     'database': 'ONEE_SuiviDeplacements',
     'port': 3306
 }
 
 # Azure SQL (destination)
 AZURE_CONFIG = {
-    'server': 'onee-sql-server-aya.database.windows.net',
+    'server': os.environ['AZURE_SQL_SERVER'],
     'database': 'ONEE-SuiviDeplacements',
-    'username': 'onesql_admin',
-    'password': 'OneeSQL2025!'
+    'username': os.environ['AZURE_SQL_USER'],
+    'password': os.environ['AZURE_SQL_PASSWORD']
 }
 
 # ====================================================================

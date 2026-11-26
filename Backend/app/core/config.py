@@ -1,7 +1,12 @@
 import os
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
 # Configuration
-IOT_HUB_CONNECTION_STRING = "HostName=myapp.azure-devices.net;DeviceId=dvice1;SharedAccessKey=0pVwi0DKz3nb8GN56RtQ6VnQsiDC38JZgeqq+ECrCXU="
+IOT_HUB_CONNECTION_STRING = os.getenv("IOT_HUB_CONNECTION_STRING", "")
 
 # Geographic bounds for Morocco
 MOROCCO_BOUNDS = {

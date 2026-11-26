@@ -14,12 +14,12 @@ def migrate_to_azure_sql():
     import urllib.parse
     
     # Encoder le mot de passe
-    encoded_password = urllib.parse.quote_plus("Aya@2025db")
+    encoded_password = urllib.parse.quote_plus(os.environ["AZURE_SQL_PASSWORD"])
     
     # Configuration de connexion plus robuste
     DATABASE_URL = (
-        f"mssql+pyodbc://onesql_admin:{encoded_password}"
-        f"@onee-sql-server.database.windows.net/ONEE-SuiviDeplacement"  # Fixed database name
+        f"mssql+pyodbc://{os.environ['AZURE_SQL_USER']}:{encoded_password}"
+        f"@{os.environ['AZURE_SQL_SERVER']}/ONEE-SuiviDeplacement"  # Fixed database name
         f"?driver=ODBC+Driver+17+for+SQL+Server"
         f"&Encrypt=yes"
         f"&TrustServerCertificate=no"
@@ -100,12 +100,12 @@ def test_connection_only():
     """Test de connexion simple pour diagnostiquer le problème"""
     import urllib.parse
     
-    encoded_password = urllib.parse.quote_plus("Aya@2025db")
+    encoded_password = urllib.parse.quote_plus(os.environ["AZURE_SQL_PASSWORD"])
     
     # Version simplifiée de la chaîne de connexion
     simple_url = (
-        f"mssql+pyodbc://onesql_admin:{encoded_password}"
-        f"@onee-sql-server.database.windows.net/ONEE-SuiviDeplacement"  # Fixed database name
+        f"mssql+pyodbc://{os.environ['AZURE_SQL_USER']}:{encoded_password}"
+        f"@{os.environ['AZURE_SQL_SERVER']}/ONEE-SuiviDeplacement"  # Fixed database name
         f"?driver=ODBC+Driver+17+for+SQL+Server&Encrypt=yes"
     )
     
@@ -133,7 +133,7 @@ def check_firewall_and_network():
     # Test de résolution DNS
     try:
         import socket
-        server_ip = socket.gethostbyname("onee-sql-server.database.windows.net")
+        server_ip = socket.gethostbyname(os.environ["AZURE_SQL_SERVER"])
         print(f"✅ DNS résolu: {server_ip}")
     except Exception as e:
         print(f"❌ Erreur DNS: {e}")
@@ -143,7 +143,7 @@ def check_firewall_and_network():
     try:
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         sock.settimeout(10)
-        result = sock.connect_ex(("onee-sql-server.database.windows.net", 1433))
+        result = sock.connect_ex((os.environ["AZURE_SQL_SERVER"], 1433))
         sock.close()
         
         if result == 0:
@@ -160,12 +160,12 @@ def test_database_access():
     """Test d'accès à la base de données spécifique"""
     import urllib.parse
     
-    encoded_password = urllib.parse.quote_plus("Aya@2025db")
+    encoded_password = urllib.parse.quote_plus(os.environ["AZURE_SQL_PASSWORD"])
     
     # Test avec master database d'abord
     master_url = (
-        f"mssql+pyodbc://onesql_admin:{encoded_password}"
-        f"@onee-sql-server.database.windows.net/master"
+        f"mssql+pyodbc://{os.environ['AZURE_SQL_USER']}:{encoded_password}"
+        f"@{os.environ['AZURE_SQL_SERVER']}/master"
         f"?driver=ODBC+Driver+17+for+SQL+Server&Encrypt=yes"
     )
     
